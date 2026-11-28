@@ -175,7 +175,7 @@ final class MailboxProtocolTest extends TestCase {
         }
         $script = __DIR__ . '/../test-files/Mailbox/server.php';
         $input = json_encode(['commands' => $commands, 'tls' => $tls, 'rejectCertificate' => $rejectCertificate], JSON_THROW_ON_ERROR);
-        $server = new Process([PHP_BINARY, $script], input: $input, timeout: 20);
+        $server = new Process([PHP_BINARY, $script], input: $input, timeout: 60);
         $server->start();
         try {
             $endpoint = '/^(127\.0\.0\.1:[0-9]{1,5})\r?\n/m';

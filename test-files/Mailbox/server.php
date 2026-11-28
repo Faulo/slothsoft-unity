@@ -29,11 +29,12 @@ if ($server === false) {
 
 fwrite(STDOUT, stream_socket_get_name($server, false) . PHP_EOL);
 fflush(STDOUT);
-$client = stream_socket_accept($server, 10);
+$client = stream_socket_accept($server, 30);
 if ($client === false) {
     exit(1);
 }
-stream_set_timeout($client, 10);
+// The client can load the MIME parser between fetches on a cold Windows worker.
+stream_set_timeout($client, 45);
 if ($tls !== 'implicit') {
     fwrite($client, "* OK IMAP fixture ready\r\n");
 }
@@ -46,7 +47,8 @@ if ($tls === 'implicit') {
 foreach ($commands as $index => [$command, $reply]) {
     $line = fgets($client);
     if ($line === false) {
-        fwrite(STDERR, "Missing IMAP command at step $index ($command).\n");
+        $reason = stream_get_meta_data($client)['timed_out'] ? 'timed out' : 'connection closed';
+        fwrite(STDERR, "Missing IMAP command at step $index ($command): $reason.\n");
         exit(1);
     }
     [$tag, $actual] = explode(' ', rtrim($line, "\r\n"), 2);
