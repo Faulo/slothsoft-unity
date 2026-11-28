@@ -60,7 +60,7 @@ foreach ($commands as $index => [$command, $reply]) {
     }
 }
 
-if (fgets($client) !== false || ! feof($client)) {
+if (fgets($client) !== false || stream_get_meta_data($client)['timed_out']) {
     fwrite(STDERR, "The IMAP client did not close the connection after logout.\n");
     exit(1);
 }
@@ -72,7 +72,7 @@ function negotiateTls($client, bool $rejectCertificate): void {
     $crypto = @stream_socket_enable_crypto($client, true, STREAM_CRYPTO_METHOD_TLS_SERVER);
     if ($rejectCertificate) {
         // Some TLS versions report the client's trust failure on the next read.
-        if ($crypto === true && (fgets($client) !== false || ! feof($client))) {
+        if ($crypto === true && (fgets($client) !== false || stream_get_meta_data($client)['timed_out'])) {
             fwrite(STDERR, "The IMAP client did not reject the untrusted certificate.\n");
             exit(1);
         }

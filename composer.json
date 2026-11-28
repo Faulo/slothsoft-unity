@@ -39,7 +39,12 @@
         "ext-openssl": "Connect to IMAP servers over TLS."
     },
     "conflict": {
-        "php-di/php-di": "<7.1.1"
+        "illuminate/collections": "<12.0.0",
+        "nesbot/carbon": "<3.8.0",
+        "php-di/php-di": "<7.1.1",
+        "symfony/translation": "<7.4.0",
+        "zbateson/mb-wrapper": "<3.0.1",
+        "zbateson/stream-decorators": "<3.0.2"
     },
     "autoload": {
         "psr-4": {

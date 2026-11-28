@@ -178,10 +178,17 @@ final class MailboxProtocolTest extends TestCase {
         $server = new Process([PHP_BINARY, $script], input: $input, timeout: 20);
         $server->start();
         try {
-            self::assertTrue($server->waitUntil(static fn(string $type, string $data): bool => $type === Process::OUT && str_contains($data, "\n")), $server->getErrorOutput());
-            $address = trim($server->getOutput());
+            $endpoint = '/^(127\.0\.0\.1:[0-9]{1,5})\r?\n/m';
+            // Process can buffer the fixture's address before the caller starts waiting for it.
+            while ($server->isRunning() && ! preg_match($endpoint, $server->getOutput())) {
+                $server->checkTimeout();
+                usleep(10000);
+            }
+            if (preg_match($endpoint, $server->getOutput(), $address) !== 1) {
+                self::fail("IMAP fixture did not report a local address.\n" . $server->getErrorOutput());
+            }
             try {
-                $read(new MailboxAccess('user@example.test', 'fixture-password', '{' . $address . '/imap' . $options . '}Verification Codes'));
+                $read(new MailboxAccess('user@example.test', 'fixture-password', '{' . $address[1] . '/imap' . $options . '}Verification Codes'));
             } finally {
                 self::assertSame(0, $server->wait(), $server->getErrorOutput());
             }
