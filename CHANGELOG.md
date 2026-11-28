@@ -9,6 +9,12 @@ Historical entries are reconstructed from Git tags and the changes between relea
 
 ## [Unreleased]
 
+## [2.25.0] - 2026-11-28
+
+### Changed
+
+- Read Unity and Steam verification email with ImapEngine using Symfony MIME 7.4. Composer installations no longer require the native IMAP extension. ([#17](https://github.com/Faulo/slothsoft-unity/issues/17))
+
 ### Fixed
 
 - Refresh Unity Hub's installed editor list before the empty-project smoke test selects an editor. Call `UnityHub::getEditors(refresh: true)` to refresh the list explicitly.
@@ -814,7 +820,8 @@ Historical entries are reconstructed from Git tags and the changes between relea
 ### Added
 - Initial release with Unity project, Git project, and ML-Agents helpers.
 
-[Unreleased]: https://github.com/Faulo/slothsoft-unity/compare/2.24.3...HEAD
+[Unreleased]: https://github.com/Faulo/slothsoft-unity/compare/2.25.0...HEAD
+[2.25.0]: https://github.com/Faulo/slothsoft-unity/compare/2.24.3...2.25.0
 [2.24.3]: https://github.com/Faulo/slothsoft-unity/compare/2.24.2...2.24.3
 [2.24.2]: https://github.com/Faulo/slothsoft-unity/compare/2.24.1...2.24.2
 [2.24.1]: https://github.com/Faulo/slothsoft-unity/compare/2.24.0...2.24.1

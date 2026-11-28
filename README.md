@@ -330,6 +330,15 @@ Useful environment variables:
 - `EMAIL_CREDENTIALS_USR` and `EMAIL_CREDENTIALS_PSW`
   - Mailbox credentials used to retrieve Steam Guard codes.
 
+`MailboxAccess` uses a PHP IMAP client for Unity and Steam verification mail.
+The native `ext-imap` extension is no longer required. The default connection
+uses TLS on port 993 with certificate verification and requires PHP OpenSSL
+support. The custom server argument accepts paths such as
+`{mail.example.com:993/imap/ssl}Verification` with `/tls` for required STARTTLS,
+`/notls` for plain IMAP, and `/novalidate-cert` for an explicit certificate
+verification override. Omitting the encryption option uses STARTTLS when the
+server advertises it.
+
 ## Development Notes
 
 Some APIs use global or static process state, especially `UnityHub`, `UnityEnvironment`, `UnityPackage`, the Hub locator configuration, and license/cache folders. Tests that exercise stateful behavior should isolate side effects with `@runInSeparateProcess`.
