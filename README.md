@@ -239,7 +239,7 @@ Supported templates:
 
 ### `unity-help`
 
-Call `unityhub help`. This is a quick way to verify that Unity Hub can be located.
+Show help from the Unity CLI bundled with Unity Hub. Older installations use the Hub's headless help.
 
 ```bash
 composer exec unity-help
@@ -273,7 +273,7 @@ composer exec unity-start "path/to/project" "Method.To.Execute" ["additional par
 
 ### `unity-module-install`
 
-Install Unity modules for the editor used by a Unity project. Use `unity-help` to inspect available module IDs for the installed Unity Hub version.
+Install Unity modules for the editor used by a Unity project. Run the bundled CLI's `modules list <editor-version>` command to inspect available module IDs. On older Hub installations, see `unity-help`.
 
 ```bash
 composer exec unity-module-install "path/to/project" [module-id]+

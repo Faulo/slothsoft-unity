@@ -243,7 +243,7 @@ final class UnityHub {
         }
         
         $this->hasLoadedEditorsFromCache = false;
-        $editors = $this->getCLI()?->getInstalledEditors(self::getProcessTimeout());
+        $editors = $this->getCLI()?->getInstalledEditors();
         if ($editors !== null) {
             $cache = $editors === [] ? '' : json_encode($editors);
             if ($cache !== false) {
@@ -328,7 +328,7 @@ final class UnityHub {
             return;
         }
         
-        $cliPath = $this->getCLI()?->getEditorPath(self::getProcessTimeout());
+        $cliPath = $this->getCLI()?->getEditorPath();
         if ($cliPath !== null && ($path = realpath($cliPath)) !== false) {
             $this->editorPath = $path;
             return;

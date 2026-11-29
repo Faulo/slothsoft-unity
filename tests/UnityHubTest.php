@@ -231,6 +231,13 @@ class UnityHubTest extends TestCase {
         $this->assertSame(realpath($cliSucceeded ? $cliInstallPath : $cache), $hub->getEditorPath());
         
         if ($cliVersions !== []) {
+            $initialCli = $hub->getCLI();
+            UnityHub::setProcessTimeout(1);
+            $this->assertSame($initialCli, $hub->getCLI());
+            $this->assertTrue(touch($cache . '/slow-install-path'));
+            $this->assertSame(realpath($cache), (new UnityHub())->getEditorPath());
+            $this->assertSame('.', Fixture::read($cache . '/version-probes'));
+            
             $outputs['cli'] = [];
             file_put_contents($cache . '/discovery.json', json_encode($outputs, JSON_THROW_ON_ERROR));
             $cachedHub = new UnityHub();

@@ -13,6 +13,7 @@ if (($arguments[0] ?? null) === 'legacy') {
     array_shift($arguments);
 }
 if ($mode === 'cli' && $arguments === ['version', '--format', 'json']) {
+    file_put_contents('version-probes', '.', FILE_APPEND);
     echo '{"data":{"version":"1.0.0-beta.13"}}';
     exit(0);
 }
@@ -28,6 +29,10 @@ if ($mode === 'cli') {
 }
 if ($arguments !== [$command, ...$options]) {
     exit(2);
+}
+
+if ($mode === 'cli' && $command === 'install-path' && is_file('slow-install-path')) {
+    sleep(3);
 }
 
 $outputs = json_decode((string) file_get_contents('discovery.json'), true, flags: JSON_THROW_ON_ERROR);

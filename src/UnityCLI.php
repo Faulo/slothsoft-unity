@@ -88,8 +88,8 @@ final class UnityCLI {
     }
     
     /** @return array<string, string>|null */
-    public function getInstalledEditors(int $timeout = 0): ?array {
-        $data = $this->readJsonData(['editors', '--installed'], self::INSTALLED_EDITORS_MINIMUM_VERSION, $timeout);
+    public function getInstalledEditors(): ?array {
+        $data = $this->readJsonData(['editors', '--installed'], self::INSTALLED_EDITORS_MINIMUM_VERSION);
         if (! is_array($data)) {
             return null;
         }
@@ -106,34 +106,45 @@ final class UnityCLI {
         return $editors;
     }
     
-    public function getEditorPath(int $timeout = 0): ?string {
-        $data = $this->readJsonData(['install-path', '--get'], self::INSTALL_PATH_MINIMUM_VERSION, $timeout);
+    public function getEditorPath(): ?string {
+        $data = $this->readJsonData(['install-path', '--get'], self::INSTALL_PATH_MINIMUM_VERSION);
         $path = $data->path ?? null;
         return is_string($path) && $path !== '' ? $path : null;
     }
     
+    public function getHelp(): ?string {
+        $output = $this->readOutput(['--help']);
+        return $output !== null && trim($output) !== '' ? $output : null;
+    }
+    
     /** @param list<string> $arguments */
-    private function readJsonData(array $arguments, string $minimumVersion, int $timeout): mixed {
+    private function readJsonData(array $arguments, string $minimumVersion): mixed {
         $version = $this->getVersion();
         if ($version === null || version_compare(explode('+', $version, 2)[0], $minimumVersion, '<')) {
             return null;
         }
         
-        $process = $this->createProcess([...$arguments, '--format', 'json', '--non-interactive'], $timeout);
-        try {
-            if ($process->run() !== 0) {
-                return null;
-            }
-        } catch (ProcessRuntimeException) {
+        $output = $this->readOutput([...$arguments, '--format', 'json', '--non-interactive']);
+        if ($output === null) {
             return null;
         }
         
-        $result = json_decode($process->getOutput());
+        $result = json_decode($output);
         return ($result->success ?? null) === true ? ($result->data ?? null) : null;
     }
     
     /** @param list<string> $arguments */
-    private function createProcess(array $arguments, int $timeout): Process {
-        return new Process([$this->executable, ...$arguments], env: ['UNITY_NO_UPDATE_CHECK' => '1'], timeout: $timeout);
+    private function readOutput(array $arguments): ?string {
+        try {
+            $process = $this->createProcess($arguments);
+            return $process->run() === 0 ? $process->getOutput() : null;
+        } catch (ProcessRuntimeException) {
+            return null;
+        }
+    }
+    
+    /** @param list<string> $arguments */
+    private function createProcess(array $arguments, ?int $timeout = null): Process {
+        return new Process([$this->executable, ...$arguments], env: ['UNITY_NO_UPDATE_CHECK' => '1'], timeout: $timeout ?? UnityHub::getProcessTimeout());
     }
 }
