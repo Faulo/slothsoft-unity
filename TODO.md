@@ -5,7 +5,8 @@ Keep the legacy Hub commands available when the bundled CLI is missing or its ve
 - [x] Use the CLI's JSON for installed Editor discovery and the Editor install path.
 - [x] Expose CLI help through the existing Hub help asset when available.
 - [x] Forward module installs to `editors module add` and use the installer's result.
-- [ ] Migrate Editor installs to `install`. Verify fresh Editor and module installs with child modules on Windows and Linux, and check whether built-in download resume and retries cover our Windows Hub installer patches.
+- [x] Use `install` for fresh Editor and module installations and refresh installed Editor discovery. Verified Editor plus WebGL installs and Android child-module selection with beta.13 on Windows and Linux.
+- [ ] Verify Windows download recovery before retiring the legacy Hub retry patch. Beta.13 still reported an active install when `--resume` followed a force-stopped download.
 - [ ] Use `releases` where structured version and release-stream data suffice. Keep exact changeset lookup for consumers that require it when the CLI returns a null `revisionHash`.
 - [ ] Make headless OAuth sign-in and Personal pre-activation part of the fresh-agent startup path. Verify a complete Editor run and the legacy fallback. In the Windows probe, the Editor accepted a pre-activated Personal license, then timed out after logging that it was rebuilding the asset database.
 - [ ] Evaluate `license activate --generate-request` and `license activate --file` as replacements for the Editor's offline activation commands. The offline signing flow still needs to obtain the signed license.

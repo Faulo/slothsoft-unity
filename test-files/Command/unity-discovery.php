@@ -3,7 +3,7 @@ declare(strict_types = 1);
 
 $arguments = array_slice($argv, 1);
 $script = basename($argv[0]);
-if (in_array($script, ['version', 'editors', 'install-path'], true)) {
+if (in_array($script, ['version', 'editors', 'install-path', 'install'], true)) {
     array_unshift($arguments, $script);
 }
 
@@ -27,12 +27,20 @@ if ($mode === 'cli' && $command === 'editors' && ($arguments[1] ?? null) === 'mo
 
 $expectedArguments = match ($command) {
     'editors' => ['editors', '--installed'],
+    'install' => $mode === 'cli'
+        ? ['install', '6000.3.16f1', '--changeset', '123456789abc', '--non-interactive']
+        : ['install', '--version', '6000.3.16f1', '--changeset', '123456789abc'],
     'install-path' => ['install-path', '--get'],
     'module-add' => ['editors', 'module', 'add', '6000.3.16f1', '--child-modules', '--accept-eula', '--non-interactive', '--module', 'webgl', 'linux-il2cpp'],
     'install-modules' => ['install-modules', '--version', '6000.3.16f1', '--childModules', '--module', 'webgl', '--module', 'linux-il2cpp'],
     default => [$command]
 };
-if ($mode === 'cli' && $command !== 'module-add') {
+if ($command === 'install' && isset($outputs[$mode]['install-with-modules'])) {
+    array_push($expectedArguments, ...($mode === 'cli'
+        ? ['--accept-eula', '--cm', '--module', 'webgl', 'linux-il2cpp']
+        : ['--childModules', '--module', 'webgl', '--module', 'linux-il2cpp']));
+}
+if ($mode === 'cli' && in_array($command, ['editors', 'install-path'], true)) {
     array_push($expectedArguments, '--format', 'json', '--non-interactive');
 }
 if ($arguments !== $expectedArguments) {
@@ -48,5 +56,9 @@ if (! is_string($output)) {
     exit(2);
 }
 
+$exitCode = (int) ($outputs[$mode][$command . '-exit'] ?? 0);
+if ($command === 'install' && $exitCode === 0) {
+    touch('Installed Unity Editor');
+}
 echo $output;
-exit((int) ($outputs[$mode][$command . '-exit'] ?? 0));
+exit($exitCode);

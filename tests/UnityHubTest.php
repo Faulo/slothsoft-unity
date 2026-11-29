@@ -313,6 +313,60 @@ class UnityHubTest extends TestCase {
         ];
     }
     
+    /**
+     * @param list<string> $modules
+     * @runInSeparateProcess
+     * @dataProvider editorInstallationVariants
+     */
+    public function testInstallEditorRefreshesDiscovery(bool $hasCliInstaller, array $modules): void {
+        $directory = temp_dir('unity-cli-editor-install');
+        ServerEnvironment::setCacheDirectory($directory);
+        $path = $directory . '/Installed Unity Editor';
+        $version = '6000.3.16f1';
+        $output = 'Installed Editor through ' . ($hasCliInstaller ? 'CLI' : 'legacy Hub');
+        $outputs = $hasCliInstaller
+            ? ['cli' => [
+                'install' => $output,
+                'editors' => json_encode(['success' => true, 'data' => [['version' => $version, 'location' => $path]]], JSON_THROW_ON_ERROR)
+            ]]
+            : [
+                'cli' => ['version' => '0.1.0-beta.3'],
+                'legacy' => ['install' => $output, 'editors' => "$version, installed at $path"]
+            ];
+        if ($modules !== []) {
+            $outputs[$hasCliInstaller ? 'cli' : 'legacy']['install-with-modules'] = '1';
+        }
+        $this->configureDiscoveryCli($directory, $outputs);
+        
+        $buffer = new BufferedOutput();
+        $config = UnityHub::getConfig();
+        $config->processOutputHandler = new SymfonyProcessOutputHandler($buffer, $buffer);
+        $config->propagateProcessExitCodes = true;
+        UnityHub::setConfig($config);
+        
+        $hub = new UnityHub();
+        $hub->registerChangeset($version, '123456789abc');
+        $this->assertSame([], $hub->getEditors());
+        $editor = new UnityEditor($hub, $version);
+        if ($modules === []) {
+            $this->assertTrue($editor->install());
+        } else {
+            $hub->installEditor($editor, ...$modules);
+        }
+        $this->assertSame($path, $editor->executable);
+        $this->assertSame($path, $hub->getEditors()[$version]->executable);
+        $this->assertStringContainsString($output, $buffer->fetch());
+    }
+    
+    /** @return array<string, array{bool, list<string>}> */
+    public static function editorInstallationVariants(): array {
+        return [
+            'Editor only through the bundled CLI' => [true, []],
+            'Editor and modules through the bundled CLI' => [true, ['webgl', 'linux-il2cpp']],
+            'Editor and modules through legacy Hub' => [false, ['webgl', 'linux-il2cpp']]
+        ];
+    }
+    
     /** @param array<string, array<string, string>> $outputs */
     private function configureDiscoveryCli(string $directory, array $outputs): void {
         $hubExecutable = $directory . '/Unity Hub';
@@ -322,7 +376,7 @@ class UnityHubTest extends TestCase {
         $fixture = __DIR__ . '/../test-files/Command/unity-discovery.php';
         if (PHP_OS_FAMILY === 'Windows') {
             $this->assertTrue(copy(PHP_BINARY, $resources . '/unity.exe'));
-            foreach (['version', 'editors', 'install-path'] as $command) {
+            foreach (['version', 'editors', 'install-path', 'install'] as $command) {
                 $this->assertTrue(copy($fixture, $directory . '/' . $command));
             }
             $path = dirname(PHP_BINARY) . PATH_SEPARATOR . getenv('PATH');

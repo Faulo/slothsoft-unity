@@ -354,15 +354,17 @@ final class UnityHub {
     }
     
     public function installEditor(UnityEditor $editor, string ...$modules): void {
-        $arguments = $this->createEditorInstallation($editor->version, $modules);
-        $this->execute(...$arguments);
+        $version = $editor->version;
+        $process = $this->getCLI()?->createEditorInstallation($version, $this->inventChangeset($version), ...array_values($modules));
+        if ($process === null) {
+            $this->execute(...$this->createEditorInstallation($version, $modules));
+        } else {
+            self::runUnityProcess($process, self::getPropagateProcessExitCodes());
+        }
         
-        $this->hasLoadedEditorsFromCache = false;
-        foreach ($this->loadLegacyInstalledEditors() as $version => $path) {
-            if ($version === $editor->version) {
-                $editor->setExecutable($path);
-                break;
-            }
+        $path = $this->getEditors(refresh: true)[$version]->executable ?? null;
+        if ($path !== null) {
+            $editor->setExecutable($path);
         }
     }
     

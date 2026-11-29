@@ -14,6 +14,8 @@ final class UnityCLI {
     
     private const INSTALL_PATH_MINIMUM_VERSION = '0.1.0-beta.4';
     
+    private const EDITOR_INSTALL_MINIMUM_VERSION = '0.1.0-beta.4';
+    
     private const MODULE_ADD_MINIMUM_VERSION = '0.1.0-beta.4';
     
     private const PERSONAL_LICENSE_MINIMUM_VERSION = '0.1.0-beta.7';
@@ -111,6 +113,18 @@ final class UnityCLI {
         $data = $this->readJsonData(['install-path', '--get'], self::INSTALL_PATH_MINIMUM_VERSION);
         $path = $data->path ?? null;
         return is_string($path) && $path !== '' ? $path : null;
+    }
+    
+    public function createEditorInstallation(string $version, string $changeset, string ...$modules): ?Process {
+        if (! $this->supportsVersion(self::EDITOR_INSTALL_MINIMUM_VERSION)) {
+            return null;
+        }
+        
+        $arguments = ['install', $version, '--changeset', $changeset, '--non-interactive'];
+        if ($modules !== []) {
+            array_push($arguments, '--accept-eula', '--cm', '--module', ...array_values($modules));
+        }
+        return $this->createProcess($arguments);
     }
     
     public function createModuleAddition(string $version, string ...$modules): ?Process {
