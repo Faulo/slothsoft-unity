@@ -160,7 +160,7 @@ Successful commands return `0`. Invalid command-line input returns `2`, and appl
 
 `tests` evaluates each requested mode independently. A fresh, valid Unity `test-run` report is authoritative even if Unity exits non-zero; the exit is retained as warning metadata while the report determines the command result. A mode that produces no usable report contributes one synthetic infrastructure error without hiding valid results from other modes.
 
-`module-install` is idempotent. It skips modules already recorded as installed by Unity Hub and verifies the requested module state after an installation attempt. The verified module state determines success even when Unity Hub returns a non-zero exit code after reaching the requested state.
+`module-install` forwards the requested modules to the bundled CLI's `editors module add`, which returns success when the modules are already installed. Older Hub installations use the legacy `install-modules` command, which can return a nonzero exit status for repeat requests. The installer supplies the output and exit status.
 
 Arguments after `--` are forwarded unchanged by `method` and `start`, including option-like values:
 

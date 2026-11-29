@@ -255,6 +255,64 @@ class UnityHubTest extends TestCase {
         ];
     }
     
+    /**
+     * @runInSeparateProcess
+     * @dataProvider moduleInstallationResults
+     */
+    public function testInstallModulesForwardsInstallerResult(bool $supportsModuleAdd, int $exitCode, bool $propagateExitCode): void {
+        $directory = temp_dir('unity-cli-modules');
+        $executable = $directory . '/Editor/Unity';
+        $this->assertTrue(mkdir(dirname($executable)));
+        $this->assertTrue(touch($executable));
+        file_put_contents($directory . '/modules.json', 'invalid JSON');
+        
+        $cliOutput = $exitCode === 0 ? 'All modules are already installed.' : 'Module installation failed.';
+        $legacyOutput = 'Legacy Hub module installation.';
+        $this->configureDiscoveryCli($directory, [
+            'cli' => [
+                'version' => $supportsModuleAdd ? '1.0.0-beta.13' : '0.1.0-beta.3',
+                'module-add' => $cliOutput,
+                'module-add-exit' => (string) $exitCode
+            ],
+            'legacy' => [
+                'install-modules' => $legacyOutput,
+                'install-modules-exit' => (string) $exitCode
+            ]
+        ]);
+        
+        $output = new BufferedOutput();
+        $config = UnityHub::getConfig();
+        $config->processOutputHandler = new SymfonyProcessOutputHandler($output, $output);
+        $config->propagateProcessExitCodes = $propagateExitCode;
+        UnityHub::setConfig($config);
+        $editor = new UnityEditor(new UnityHub(), '6000.3.16f1');
+        $editor->setExecutable($executable);
+        
+        if ($propagateExitCode && $exitCode !== 0) {
+            try {
+                $editor->installModules('webgl', 'linux-il2cpp');
+                $this->fail('Expected the installer failure to be propagated.');
+            } catch (ExecutionError $error) {
+                $this->assertSame($exitCode, $error->getExitCode());
+            }
+        } else {
+            $this->assertTrue($editor->installModules('webgl', 'linux-il2cpp'));
+        }
+        
+        $this->assertStringContainsString($supportsModuleAdd ? $cliOutput : $legacyOutput, $output->fetch());
+    }
+    
+    /** @return array<string, array{bool, int, bool}> */
+    public static function moduleInstallationResults(): array {
+        return [
+            'CLI success' => [true, 0, true],
+            'CLI failure' => [true, 6, true],
+            'CLI failure with exit-code propagation disabled' => [true, 6, false],
+            'legacy Hub fallback' => [false, 0, true],
+            'legacy Hub failure' => [false, 1, true]
+        ];
+    }
+    
     /** @param array<string, array<string, string>> $outputs */
     private function configureDiscoveryCli(string $directory, array $outputs): void {
         $hubExecutable = $directory . '/Unity Hub';

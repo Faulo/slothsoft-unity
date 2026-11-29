@@ -71,40 +71,13 @@ final class UnityEditor {
         if (! $this->isInstalled()) {
             return false;
         }
-
-        $modules = array_values(array_unique($modules));
-        $missingModules = array_values(array_diff($modules, $this->getInstalledModules()));
-        if ($missingModules === []) {
-            return true;
-        }
         
-        try {
-            $this->hub->installEditorModule($this, ...$missingModules);
-            $installationError = null;
-        } catch (ExecutionError $error) {
-            $installationError = $error;
+        if ($modules !== []) {
+            $this->hub->installEditorModule($this, ...$modules);
         }
-
-        $missingModules = array_values(array_diff($modules, $this->getInstalledModules()));
-        if ($missingModules !== []) {
-            if ($installationError !== null) {
-                throw $installationError;
-            }
-            throw ExecutionError::Error('AssertEditorModules', sprintf(
-                'Unity Hub finished without installing the requested modules: %s.',
-                implode(', ', $missingModules)
-            ));
-        }
-        
-        // Unity needs permission to access the installed files
-        // https://stackoverflow.com/questions/61865817/jdk-directory-is-not-set-or-invalid-unity
-        if ($this->executable !== null and FileSystem::commandExists('chmod')) {
-            exec('chmod -R 777 ' . escapeshellarg(dirname($this->executable)));
-        }
-        
         return true;
     }
-
+    
     /** @return list<string> */
     public function getInstalledModules(): array {
         $manifest = $this->findModuleManifest();

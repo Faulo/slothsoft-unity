@@ -17,6 +17,7 @@ Historical entries are reconstructed from Git tags and the changes between relea
 
 - Read installed Editors and the Editor install path through the bundled Unity CLI when available, with legacy Hub discovery as a fallback.
 - Show bundled Unity CLI help through `unity-help` and the Hub help asset, with legacy Hub help as a fallback.
+- Forward module installation requests to the bundled Unity CLI's `editors module add` when supported. Use the installer's output and exit status.
 - Custom `HubLocatorInterface` implementations must provide `getExecutablePath()`, returning `null` when the Hub executable is unavailable.
 
 ## [2.25.0] - 2026-11-28

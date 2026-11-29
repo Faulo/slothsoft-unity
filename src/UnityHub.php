@@ -367,8 +367,17 @@ final class UnityHub {
     }
     
     public function installEditorModule(UnityEditor $editor, string ...$modules): void {
-        $arguments = $this->createModuleInstallation($editor->version, $modules);
-        $this->execute(...$arguments);
+        $process = $this->getCLI()?->createModuleAddition($editor->version, ...$modules);
+        if ($process !== null) {
+            self::runUnityProcess($process, self::getPropagateProcessExitCodes());
+            return;
+        }
+        
+        $process = $this->execute(...$this->createModuleInstallation($editor->version, $modules));
+        // Older Hub installers can leave the Android JDK without executable permissions.
+        if ($process->isSuccessful() && $editor->executable !== null && FileSystem::commandExists('chmod')) {
+            exec('chmod -R 777 ' . escapeshellarg(dirname($editor->executable)));
+        }
     }
     
     /** @return iterable<string> */

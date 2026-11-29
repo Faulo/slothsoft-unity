@@ -14,6 +14,8 @@ final class UnityCLI {
     
     private const INSTALL_PATH_MINIMUM_VERSION = '0.1.0-beta.4';
     
+    private const MODULE_ADD_MINIMUM_VERSION = '0.1.0-beta.4';
+    
     private const PERSONAL_LICENSE_MINIMUM_VERSION = '0.1.0-beta.7';
     
     private bool $versionProbed = false;
@@ -67,8 +69,7 @@ final class UnityCLI {
     }
     
     public function activatePersonalLicense(): bool {
-        $version = $this->getVersion();
-        if ($version === null || version_compare(explode('+', $version, 2)[0], self::PERSONAL_LICENSE_MINIMUM_VERSION, '<')) {
+        if (! $this->supportsVersion(self::PERSONAL_LICENSE_MINIMUM_VERSION)) {
             return false;
         }
         
@@ -112,6 +113,24 @@ final class UnityCLI {
         return is_string($path) && $path !== '' ? $path : null;
     }
     
+    public function createModuleAddition(string $version, string ...$modules): ?Process {
+        if ($modules === [] || ! $this->supportsVersion(self::MODULE_ADD_MINIMUM_VERSION)) {
+            return null;
+        }
+        
+        return $this->createProcess([
+            'editors',
+            'module',
+            'add',
+            $version,
+            '--child-modules',
+            '--accept-eula',
+            '--non-interactive',
+            '--module',
+            ...array_values($modules)
+        ]);
+    }
+    
     public function getHelp(): ?string {
         $output = $this->readOutput(['--help']);
         return $output !== null && trim($output) !== '' ? $output : null;
@@ -119,8 +138,7 @@ final class UnityCLI {
     
     /** @param list<string> $arguments */
     private function readJsonData(array $arguments, string $minimumVersion): mixed {
-        $version = $this->getVersion();
-        if ($version === null || version_compare(explode('+', $version, 2)[0], $minimumVersion, '<')) {
+        if (! $this->supportsVersion($minimumVersion)) {
             return null;
         }
         
@@ -131,6 +149,11 @@ final class UnityCLI {
         
         $result = json_decode($output);
         return ($result->success ?? null) === true ? ($result->data ?? null) : null;
+    }
+    
+    private function supportsVersion(string $minimumVersion): bool {
+        $version = $this->getVersion();
+        return $version !== null && version_compare(explode('+', $version, 2)[0], $minimumVersion, '>=');
     }
     
     /** @param list<string> $arguments */
