@@ -7,11 +7,12 @@ if (in_array($script, ['version', 'license'], true)) {
     array_unshift($arguments, $script);
 }
 
+$activationFile = (string) getenv('SLOTHSOFT_UNITY_TEST_ACTIVATION_FILE');
 if ($arguments === ['version', '--format', 'json']) {
+    file_put_contents($activationFile . '.version', '.', FILE_APPEND);
     echo json_encode(['data' => ['version' => getenv('SLOTHSOFT_UNITY_TEST_CLI_VERSION')]], JSON_THROW_ON_ERROR);
     exit(0);
 }
-$activationFile = (string) getenv('SLOTHSOFT_UNITY_TEST_ACTIVATION_FILE');
 
 if ($arguments === ['license', 'activate', '--personal', '--accept-eula', '--non-interactive']) {
     touch($activationFile . '.cli');

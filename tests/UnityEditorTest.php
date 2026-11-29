@@ -127,14 +127,30 @@ final class UnityEditorTest extends TestCase {
         $this->assertFileExists($activationFile);
     }
     
-    /** @runInSeparateProcess */
-    public function testExecuteRetriesAfterPersonalCliActivation(): void {
-        [$editor, $activationFile] = $this->createEditorWithPersonalCli(0);
+    /**
+     * @runInSeparateProcess
+     * @dataProvider personalCliVersions
+     */
+    public function testExecuteRetriesAfterPersonalCliActivation(string $version): void {
+        [$editor, $activationFile] = $this->createEditorWithPersonalCli(0, version: $version);
+        $cli = $editor->hub->getCLI();
+        $this->assertInstanceOf(UnityCLI::class, $cli);
+        $this->assertSame($version, $cli->getVersion());
+        $this->assertSame($cli, $editor->hub->getCLI());
         
         $process = $editor->execute(true, '-quit');
         
         $this->assertSame(0, $process->getExitCode());
         $this->assertFileExists($activationFile);
+        $this->assertSame('.', file_get_contents($activationFile . '.version'));
+    }
+    
+    /** @return array<string, array{string}> */
+    public static function personalCliVersions(): array {
+        return [
+            'first release with Personal activation' => ['0.1.0-beta.7'],
+            'Hub 3.22.6 bundle' => ['1.0.0-beta.13']
+        ];
     }
     
     /** @runInSeparateProcess */
@@ -153,10 +169,13 @@ final class UnityEditorTest extends TestCase {
     
     /**
      * @runInSeparateProcess
-     * @dataProvider unsupportedCliVersions
+     * @dataProvider unsupportedPersonalCliVersions
      */
-    public function testPersonalCliActivationFallsBackWhenNoSupportedCliIsBundled(?string $version): void {
+    public function testPersonalCliActivationFallsBackWhenUnavailable(?string $version): void {
         [$editor, $activationFile] = $this->createEditorWithPersonalCli(0, version: $version);
+        $cli = $editor->hub->getCLI();
+        $this->assertSame($version !== null, $cli !== null);
+        $this->assertFileDoesNotExist($activationFile . '.version');
         
         try {
             $editor->execute(true, '-quit');
@@ -166,14 +185,18 @@ final class UnityEditorTest extends TestCase {
             $this->assertFileDoesNotExist($activationFile . '.cli');
             $this->assertFileExists($activationFile . '.legacy');
         }
+        
+        if ($cli !== null) {
+            $cli->getVersion();
+            $this->assertSame('.', file_get_contents($activationFile . '.version'));
+        }
     }
     
     /** @return array<string, array{?string}> */
-    public static function unsupportedCliVersions(): array {
+    public static function unsupportedPersonalCliVersions(): array {
         return [
             'old Hub without the CLI' => [null],
-            'pre-1.0 CLI' => ['0.1.0-beta.8'],
-            'future major prerelease' => ['2.0.0-beta.1'],
+            'CLI before Personal activation' => ['0.1.0-beta.6'],
             'unrecognized version' => ['unknown']
         ];
     }

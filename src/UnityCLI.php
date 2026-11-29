@@ -9,35 +9,46 @@ use Symfony\Component\Process\Process;
 /** Runs commands through the Unity CLI bundled with Unity Hub. */
 final class UnityCLI {
     
-    private function __construct(private readonly string $executable, public readonly string $version) {
+    private const PERSONAL_LICENSE_MINIMUM_VERSION = '0.1.0-beta.7';
+    
+    private bool $versionProbed = false;
+    
+    private ?string $version = null;
+    
+    private function __construct(private readonly string $executable) {
     }
     
     public static function fromHubExecutable(string $hubExecutable): ?self {
+        static $instances = [];
+        
         $name = PHP_OS_FAMILY === 'Windows' ? 'unity.exe' : 'unity';
         $resources = dirname($hubExecutable) . DIRECTORY_SEPARATOR . 'resources' . DIRECTORY_SEPARATOR;
         
         foreach ([$resources . $name, $resources . 'cli' . DIRECTORY_SEPARATOR . $name] as $executable) {
-            if (! is_file($executable)) {
-                continue;
-            }
-            
-            try {
-                $version = self::readVersion($executable);
-            } catch (ProcessRuntimeException) {
-                continue;
-            }
-            
-            // Hub 3 ships prereleases from the Unity CLI 1.x line.
-            if ($version !== null && preg_match('~\A1\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?\z~', $version)) {
-                return new self($executable, $version);
+            $path = realpath($executable);
+            if ($path !== false && is_file($path)) {
+                return $instances[$path] ??= new self($path);
             }
         }
         
         return null;
     }
     
-    private static function readVersion(string $executable): ?string {
-        $process = self::createProcess($executable, ['version', '--format', 'json'], 10);
+    public function getVersion(): ?string {
+        if (! $this->versionProbed) {
+            $this->versionProbed = true;
+            
+            try {
+                $this->version = $this->readVersion();
+            } catch (ProcessRuntimeException) {
+            }
+        }
+        
+        return $this->version;
+    }
+    
+    private function readVersion(): ?string {
+        $process = $this->createProcess(['version', '--format', 'json'], 10);
         if ($process->run() === 0) {
             $version = json_decode($process->getOutput(), true)['data']['version'] ?? null;
             if (is_string($version)) {
@@ -45,13 +56,18 @@ final class UnityCLI {
             }
         }
         
-        // Older 1.x prereleases only support the global version flag.
-        $process = self::createProcess($executable, ['--version'], 10);
+        // Older releases only support the global version flag.
+        $process = $this->createProcess(['--version'], 10);
         return $process->run() === 0 ? trim($process->getOutput()) : null;
     }
     
     public function activatePersonalLicense(): bool {
-        $process = self::createProcess($this->executable, [
+        $version = $this->getVersion();
+        if ($version === null || version_compare(explode('+', $version, 2)[0], self::PERSONAL_LICENSE_MINIMUM_VERSION, '<')) {
+            return false;
+        }
+        
+        $process = $this->createProcess([
             'license',
             'activate',
             '--personal',
@@ -67,7 +83,7 @@ final class UnityCLI {
     }
     
     /** @param list<string> $arguments */
-    private static function createProcess(string $executable, array $arguments, int $timeout): Process {
-        return new Process([$executable, ...$arguments], env: ['UNITY_NO_UPDATE_CHECK' => '1'], timeout: $timeout);
+    private function createProcess(array $arguments, int $timeout): Process {
+        return new Process([$this->executable, ...$arguments], env: ['UNITY_NO_UPDATE_CHECK' => '1'], timeout: $timeout);
     }
 }

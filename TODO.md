@@ -1,6 +1,6 @@
 # Unity CLI migration
 
-Keep the legacy Hub commands available for installations without a supported bundled CLI. Preserve the existing PHP and Farah contracts when migrating each operation.
+Keep the legacy Hub commands available when the bundled CLI is missing or its version lacks the operation. Preserve the existing PHP and Farah contracts when migrating each operation.
 
 - [ ] Use the CLI's JSON for installed Editor discovery and the Editor install path. Expose its help through the existing Hub help asset when available.
 - [ ] Read installed module status from `editors module list`. Preserve the existing module checks for older Editors and Hub installations.

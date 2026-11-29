@@ -11,7 +11,7 @@ Historical entries are reconstructed from Git tags and the changes between relea
 
 ### Added
 
-- Discover the bundled Unity CLI 1.x through `UnityHub::getCLI()` and try Personal activation through it before falling back to web signing.
+- Discover the bundled Unity CLI through `UnityHub::getCLI()` and try Personal activation on versions that support it before falling back to web signing.
 
 ### Changed
 

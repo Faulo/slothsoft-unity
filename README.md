@@ -30,7 +30,7 @@ These parts are suitable for use in new or maintained Unity automation code:
   - Process-wide Unity Hub facade for locating Unity Hub, listing installed editors, installing editors and modules, resolving Unity changesets, preparing license files, and finding Unity projects or packages.
   - Uses `HubLocatorInterface` implementations for platform-specific Unity Hub command discovery.
 - `Slothsoft\Unity\UnityCLI`
-  - Wraps the CLI bundled with Unity Hub. Use `UnityHub::getCLI()` to discover it. It supports the 1.x line, including the prereleases shipped with Hub 3.
+  - Wraps the CLI bundled with Unity Hub. `UnityHub::getCLI()` discovers the executable. `getVersion()` probes on demand and caches the result per executable for the PHP process. Each operation checks its own version requirements. Personal activation uses CLI 0.1.0-beta.7 or newer.
 - `Slothsoft\Unity\UnityEditor`
   - Wrapper around one Unity Editor installation.
   - Executes editor batchmode commands, installs editor modules, creates empty projects, and handles license activation retries.
@@ -332,10 +332,11 @@ Useful environment variables:
 - `EMAIL_CREDENTIALS_USR` and `EMAIL_CREDENTIALS_PSW`
   - Mailbox credentials used to retrieve Unity and Steam email verification codes.
 
-When an Editor needs a Personal license, the package first tries a supported CLI
-bundled with Unity Hub. The CLI uses an existing Unity account session and runs with
-`--non-interactive` and `--accept-eula`. When the CLI is unavailable or
-activation fails, the package tries manual activation and web signing.
+When an Editor needs a Personal license, the package first tries the bundled CLI
+if its version supports Personal activation. The CLI uses an existing Unity
+account session and runs with `--non-interactive` and `--accept-eula`. When the
+CLI is unavailable or activation fails, the package tries manual activation and
+web signing.
 
 `MailboxAccess` uses a PHP IMAP client for Unity and Steam verification mail.
 The native `ext-imap` extension is no longer required. The default connection
