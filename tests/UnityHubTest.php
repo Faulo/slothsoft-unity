@@ -376,7 +376,7 @@ class UnityHubTest extends TestCase {
         $fixture = __DIR__ . '/../test-files/Command/unity-discovery.php';
         if (PHP_OS_FAMILY === 'Windows') {
             $this->assertTrue(copy(PHP_BINARY, $resources . '/unity.exe'));
-            foreach (['version', 'editors', 'install-path', 'install'] as $command) {
+            foreach (['version', 'editors', 'install-path', 'install', 'releases'] as $command) {
                 $this->assertTrue(copy($fixture, $directory . '/' . $command));
             }
             $path = dirname(PHP_BINARY) . PATH_SEPARATOR . getenv('PATH');
@@ -500,6 +500,7 @@ class UnityHubTest extends TestCase {
      * @dataProvider editorVersions
      */
     public function testInventStableEditorVersion(string $requestedVersion, bool $highest, string $expectedVersion): void {
+        UnityHub::setHubLocator(new LocateHubNull());
         $hub = UnityHub::getInstance();
         $releaseApi = new \ReflectionProperty($hub, 'releaseApi');
         $releaseApi->setValue($hub, new UnityReleaseApi(static fn(): string => '{"total":0,"results":[]}'));
@@ -547,6 +548,7 @@ class UnityHubTest extends TestCase {
      * @runInSeparateProcess
      */
     public function testInventStableEditorVersionIncludesReleaseApiResults(): void {
+        UnityHub::setHubLocator(new LocateHubNull());
         $hub = UnityHub::getInstance();
         $changesets = new \ReflectionProperty($hub, 'changesets');
         $changesets->setValue($hub, [
@@ -564,6 +566,45 @@ class UnityHubTest extends TestCase {
         ], JSON_THROW_ON_ERROR)));
         
         $this->assertSame('2019.4.41f2', $hub->inventStableEditorVersion('2019', true));
+    }
+    
+    /** @runInSeparateProcess */
+    public function testInventStableEditorVersionUsesCliReleasesWithTargetedFallback(): void {
+        $directory = temp_dir('unity-cli-releases');
+        $this->configureDiscoveryCli($directory, ['cli' => [
+            'releases' => json_encode(['success' => true, 'data' => [
+                ['version' => '7000.0.0a22', 'stream' => 'ALPHA', 'revisionHash' => null],
+                ['version' => '6000.7.0b11', 'stream' => 'BETA', 'revisionHash' => null],
+                ['version' => '6000.5.3f1', 'stream' => 'SUPPORTED', 'revisionHash' => null],
+                ['version' => '2022.3.76f1', 'stream' => 'LTS', 'revisionHash' => null],
+                ['version' => '2022.3.62f3', 'stream' => 'LTS', 'revisionHash' => null],
+                ['version' => '6000.4.1f1', 'stream' => 'SUPPORTED', 'revisionHash' => 'aabbcc112233']
+            ]], JSON_THROW_ON_ERROR)
+        ]]);
+        
+        $hub = new UnityHub();
+        $requests = [];
+        $releaseApi = new \ReflectionProperty($hub, 'releaseApi');
+        $releaseApi->setValue($hub, new UnityReleaseApi(static function (string $url) use (&$requests): string {
+            parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+            $requests[] = $query['version'];
+            $results = match ($query['version']) {
+                '6000.5.3f1' => [['version' => '6000.5.3f1', 'shortRevision' => 'ffeedd445566']],
+                '2022.3' => [['version' => '2022.3.62f3', 'shortRevision' => '96770f904ca7']],
+                '2019.4' => [['version' => '2019.4.41f2', 'shortRevision' => '6b23d448b533']],
+                default => []
+            };
+            return json_encode(['results' => $results], JSON_THROW_ON_ERROR);
+        }));
+        
+        $this->assertSame('6000.4.1f1', $hub->inventStableEditorVersion('6000.4', true));
+        $this->assertSame('6000.5.3f1', $hub->inventStableEditorVersion('', true));
+        $this->assertSame('aabbcc112233', $hub->inventChangeset('6000.4.1f1'));
+        $this->assertSame('ffeedd445566', $hub->inventChangeset('6000.5.3f1'));
+        $this->assertSame('2022.3.62f3', $hub->inventStableEditorVersion('2022.3', true));
+        $this->assertSame('2019.4.41f2', $hub->inventStableEditorVersion('2019.4', true));
+        $this->assertSame(['6000.5.3f1', '2022.3', '2019.4'], $requests);
+        $this->assertSame('.', Fixture::read($directory . '/release-probes'));
     }
     
     /** @return iterable<string, array{string, bool, string}> */

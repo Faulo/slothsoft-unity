@@ -172,6 +172,9 @@ final class UnityHub {
     /** @var array<string, string|null>|null */
     private ?array $changesets = null;
     
+    /** @var array<string, array{stream: string, revisionHash: string|null}>|null */
+    private ?array $cliReleases = null;
+    
     private ?UnityReleaseApi $releaseApi = null;
     
     /** @var array<string, bool> */
@@ -437,11 +440,10 @@ final class UnityHub {
     }
     
     public function inventStableEditorVersion(string $minVersion, bool $highest = false): string {
-        $hasApiReleases = $highest && $this->loadChangesetsFromReleaseApi(trim($minVersion));
-        if (! $hasApiReleases) {
+        $maxVersion = $highest ? $this->findLatestCliEditorVersion(trim($minVersion)) : null;
+        if ($maxVersion === null && (! $highest || ! $this->loadChangesetsFromReleaseApi(trim($minVersion)))) {
             $this->loadChangesets();
         }
-        $maxVersion = null;
         foreach (array_keys($this->changesets ?? []) as $version) {
             $matches = $highest ? self::matchesEditorVersion($version, $minVersion) : version_compare($version, $minVersion, '>=');
             if ($matches) {
@@ -463,6 +465,21 @@ final class UnityHub {
             throw ExecutionError::Error('AssertEditorVersion', "Failed to find editor that satisfies mininum version requirement '$minVersion'!");
         }
         return $maxVersion;
+    }
+    
+    private function findLatestCliEditorVersion(string $requestedVersion): ?string {
+        $this->cliReleases ??= $this->getCLI()?->getReleases() ?? [];
+        $latest = null;
+        foreach ($this->cliReleases as $version => $release) {
+            if (($version === $requestedVersion || in_array($release['stream'], ['LTS', 'SUPPORTED', 'TECH'], true))
+                && self::matchesEditorVersion($version, $requestedVersion)
+                && ($latest === null || version_compare($version, $latest, '>'))) {
+                $latest = $version;
+            }
+        }
+        
+        // The CLI catalog gives public and extended-support releases the same LTS stream.
+        return $latest !== null && $this->cliReleases[$latest]['stream'] !== 'LTS' ? $latest : null;
     }
     
     private static function matchesEditorVersion(string $version, string $requestedVersion): bool {
@@ -490,6 +507,10 @@ final class UnityHub {
         
         if (isset($this->changesets[$version])) {
             return $this->changesets[$version];
+        }
+        
+        if (isset($this->cliReleases[$version]['revisionHash'])) {
+            return $this->cliReleases[$version]['revisionHash'];
         }
         
         $this->loadChangesetsFromReleaseApi($version);

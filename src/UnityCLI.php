@@ -20,6 +20,9 @@ final class UnityCLI {
     
     private const PERSONAL_LICENSE_MINIMUM_VERSION = '0.1.0-beta.7';
     
+    // Beta 8 fixed releases ignoring the limit.
+    private const RELEASES_MINIMUM_VERSION = '0.1.0-beta.8';
+    
     private bool $versionProbed = false;
     
     private ?string $version = null;
@@ -113,6 +116,29 @@ final class UnityCLI {
         $data = $this->readJsonData(['install-path', '--get'], self::INSTALL_PATH_MINIMUM_VERSION);
         $path = $data->path ?? null;
         return is_string($path) && $path !== '' ? $path : null;
+    }
+    
+    /** @return array<string, array{stream: string, revisionHash: string|null}>|null */
+    public function getReleases(): ?array {
+        $data = $this->readJsonData(['releases', '--limit', '250'], self::RELEASES_MINIMUM_VERSION);
+        if (! is_array($data)) {
+            return null;
+        }
+        
+        $releases = [];
+        foreach ($data as $release) {
+            $version = $release->version ?? null;
+            $stream = $release->stream ?? null;
+            if (! is_string($version) || $version === '' || ! is_string($stream) || $stream === '') {
+                return null;
+            }
+            $revision = $release->revisionHash ?? null;
+            $releases[$version] = [
+                'stream' => $stream,
+                'revisionHash' => is_string($revision) && preg_match('~^[a-f0-9]{12}$~D', $revision) ? $revision : null
+            ];
+        }
+        return $releases;
     }
     
     public function createEditorInstallation(string $version, string $changeset, string ...$modules): ?Process {
