@@ -1,7 +1,9 @@
 <?php
 declare(strict_types = 1);
+
 namespace Slothsoft\Unity;
 
+use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
 /**
@@ -16,7 +18,7 @@ final class LocateHubFromCommand implements HubLocatorInterface {
     private array $command;
     
     /** @param list<string> $command */
-    public function __construct(array $command) {
+    public function __construct(array $command, private readonly ?string $executable = null) {
         $this->command = $command;
     }
     
@@ -28,5 +30,16 @@ final class LocateHubFromCommand implements HubLocatorInterface {
     
     public function exists(): bool {
         return true;
+    }
+    
+    public function getExecutablePath(): ?string {
+        $command = $this->executable ?? $this->command[0] ?? null;
+        if ($command === null) {
+            return null;
+        }
+        
+        $isPath = str_contains($command, '/') || (DIRECTORY_SEPARATOR === '\\' && str_contains($command, '\\'));
+        $path = $isPath ? $command : (new ExecutableFinder())->find($command);
+        return $path !== null && is_file($path) ? (realpath($path) ?: null) : null;
     }
 }

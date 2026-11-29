@@ -10,6 +10,7 @@ use Slothsoft\Core\FileSystem;
 use Slothsoft\Core\ServerEnvironment;
 use Slothsoft\Unity\Command\DefaultUnityProcessOutputHandler;
 use Slothsoft\Unity\Command\UnityProcessOutputHandlerInterface;
+use Symfony\Component\Process\Exception\RuntimeException as ProcessRuntimeException;
 use Symfony\Component\Process\Process;
 use Throwable;
 
@@ -124,7 +125,7 @@ final class UnityHub {
                     'unityhub',
                     '--no-sandbox',
                     '--headless'
-                ]);
+                ], executable: 'unityhub');
             }
             
             return new LocateHubFromCommand([
@@ -146,6 +147,19 @@ final class UnityHub {
     
     public function isInstalled(): bool {
         return self::getHubLocator()->exists();
+    }
+    
+    public function getCLI(): ?UnityCLI {
+        try {
+            $hubExecutable = self::getHubLocator()->getExecutablePath();
+            return $hubExecutable === null ? null : UnityCLI::fromHubExecutable($hubExecutable);
+        } catch (ProcessRuntimeException) {
+            return null;
+        }
+    }
+    
+    public function activatePersonalLicenseThroughCLI(): bool {
+        return $this->getCLI()?->activatePersonalLicense() ?? false;
     }
     
     /** @var array<string, UnityEditor>|null */

@@ -9,6 +9,14 @@ Historical entries are reconstructed from Git tags and the changes between relea
 
 ## [Unreleased]
 
+### Added
+
+- Discover the bundled Unity CLI 1.x through `UnityHub::getCLI()` and try Personal activation through it before falling back to web signing.
+
+### Changed
+
+- Custom `HubLocatorInterface` implementations must provide `getExecutablePath()`, returning `null` when the Hub executable is unavailable.
+
 ## [2.25.0] - 2026-11-28
 
 ### Changed

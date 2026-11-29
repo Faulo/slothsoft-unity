@@ -1,5 +1,6 @@
 <?php
 declare(strict_types = 1);
+
 namespace Slothsoft\Unity;
 
 use Symfony\Component\Process\Process;
@@ -20,5 +21,9 @@ final class LocateHubNull implements HubLocatorInterface {
     
     public function exists(): bool {
         return false;
+    }
+    
+    public function getExecutablePath(): ?string {
+        return null;
     }
 }

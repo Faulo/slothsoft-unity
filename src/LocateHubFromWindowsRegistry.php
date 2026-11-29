@@ -1,5 +1,6 @@
 <?php
 declare(strict_types = 1);
+
 namespace Slothsoft\Unity;
 
 use Symfony\Component\Process\Process;
@@ -44,6 +45,10 @@ final class LocateHubFromWindowsRegistry implements HubLocatorInterface {
     public function exists(): bool {
         $this->init();
         return $this->exists;
+    }
+    
+    public function getExecutablePath(): ?string {
+        return $this->exists() ? $this->file : null;
     }
     
     private function init(): void {

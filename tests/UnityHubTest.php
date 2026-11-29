@@ -419,4 +419,8 @@ final class SyntheticHubLocator implements HubLocatorInterface {
     public function exists(): bool {
         return true;
     }
+    
+    public function getExecutablePath(): ?string {
+        return null;
+}
 }

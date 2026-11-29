@@ -1,5 +1,6 @@
 <?php
 declare(strict_types = 1);
+
 namespace Slothsoft\Unity;
 
 use Slothsoft\Core\FileSystem;
@@ -171,6 +172,10 @@ final class UnityEditor {
     private function tryToLicense(): bool {
         if (! $this->hasTriedToLicense) {
             $this->hasTriedToLicense = true;
+            
+            if ($this->hub->activatePersonalLicenseThroughCLI()) {
+                return true;
+            }
             
             if ($file = $this->createLicenseFile()) {
                 $this->hub->prepareLicense($file);

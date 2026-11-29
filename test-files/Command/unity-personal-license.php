@@ -1,0 +1,37 @@
+<?php
+declare(strict_types = 1);
+
+$arguments = array_slice($argv, 1);
+$script = basename($argv[0]);
+if (in_array($script, ['version', 'license'], true)) {
+    array_unshift($arguments, $script);
+}
+
+if ($arguments === ['version', '--format', 'json']) {
+    echo json_encode(['data' => ['version' => getenv('SLOTHSOFT_UNITY_TEST_CLI_VERSION')]], JSON_THROW_ON_ERROR);
+    exit(0);
+}
+$activationFile = (string) getenv('SLOTHSOFT_UNITY_TEST_ACTIVATION_FILE');
+
+if ($arguments === ['license', 'activate', '--personal', '--accept-eula', '--non-interactive']) {
+    touch($activationFile . '.cli');
+    $exitCode = (int) getenv('SLOTHSOFT_UNITY_TEST_ACTIVATION_EXIT');
+    if ($exitCode !== 0) {
+        exit($exitCode);
+    }
+    exit(touch($activationFile) ? 0 : 97);
+}
+
+if (in_array('-createManualActivationFile', $arguments, true)) {
+    exit(touch($activationFile . '.legacy') ? 0 : 97);
+}
+
+if (($arguments[0] ?? null) === '-batchmode' && in_array('-quit', $arguments, true)) {
+    if (is_file($activationFile)) {
+        exit(0);
+    }
+    fwrite(STDOUT, "No valid Unity Editor license found. Please activate your license.\n");
+    exit(198);
+}
+
+exit(97);
