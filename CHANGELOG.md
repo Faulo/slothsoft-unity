@@ -15,6 +15,7 @@ Historical entries are reconstructed from Git tags and the changes between relea
 
 ### Changed
 
+- Read installed Editors and the Editor install path through the bundled Unity CLI when available, with legacy Hub discovery as a fallback.
 - Custom `HubLocatorInterface` implementations must provide `getExecutablePath()`, returning `null` when the Hub executable is unavailable.
 
 ## [2.25.0] - 2026-11-28

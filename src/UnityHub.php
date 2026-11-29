@@ -195,7 +195,7 @@ final class UnityHub {
     }
     
     /**
-     * @param bool $refresh Query Unity Hub even if an installed-editor list is cached.
+     * @param bool $refresh Query installed Editors even if the list is cached.
      * @return array<string, UnityEditor>
      */
     public function getEditors(bool $refresh = false): array {
@@ -224,29 +224,53 @@ final class UnityHub {
     
     /** @return iterable<string, string> */
     private function loadInstalledEditors(bool $allowCache): iterable {
-        $editorPaths = $this->loadInstalledEditorsOutput($allowCache);
+        $editorPaths = $allowCache ? $this->loadInstalledEditorsCache() : null;
         
+        if ($editorPaths) {
+            $this->hasLoadedEditorsFromCache = true;
+            self::logInstalledEditorsCache($editorPaths);
+            $paths = json_decode($editorPaths, true);
+            if (is_array($paths)) {
+                foreach ($paths as $version => $path) {
+                    if (is_string($version) && is_string($path)) {
+                        yield $version => $path;
+                    }
+                }
+            } else {
+                yield from self::parseLegacyInstalledEditors($editorPaths);
+            }
+            return;
+        }
+        
+        $this->hasLoadedEditorsFromCache = false;
+        $editors = $this->getCLI()?->getInstalledEditors(self::getProcessTimeout());
+        if ($editors !== null) {
+            $cache = $editors === [] ? '' : json_encode($editors);
+            if ($cache !== false) {
+                $this->saveInstalledEditorsCache($cache);
+            }
+            yield from $editors;
+            return;
+        }
+        
+        yield from $this->loadLegacyInstalledEditors();
+    }
+    
+    /** @return iterable<string, string> */
+    private function loadLegacyInstalledEditors(): iterable {
+        $editorPaths = trim($this->execute('editors', '--installed')->getOutput());
+        $this->saveInstalledEditorsCache($editorPaths);
+        yield from self::parseLegacyInstalledEditors($editorPaths);
+    }
+    
+    /** @return iterable<string, string> */
+    private static function parseLegacyInstalledEditors(string $editorPaths): iterable {
         foreach (explode("\n", $editorPaths) as $line) {
             $editor = self::parseInstalledEditor($line);
             if ($editor !== null) {
                 yield $editor['version'] => $editor['path'];
             }
         }
-    }
-    
-    private function loadInstalledEditorsOutput(bool $allowCache): string {
-        $editorPaths = $allowCache ? $this->loadInstalledEditorsCache() : null;
-        
-        if ($editorPaths) {
-            $this->hasLoadedEditorsFromCache = true;
-            self::logInstalledEditorsCache($editorPaths);
-            return $editorPaths;
-        }
-        
-        $editorPaths = trim($this->execute('editors', '--installed')->getOutput());
-        $this->saveInstalledEditorsCache($editorPaths);
-        $this->hasLoadedEditorsFromCache = false;
-        return $editorPaths;
     }
     
     private static function logInstalledEditorsCache(string $editorPaths): void {
@@ -300,11 +324,19 @@ final class UnityHub {
     }
     
     private function loadEditorPath(): void {
-        if ($this->editorPath === '') {
-            $result = $this->execute('install-path', '--get');
-            if ($path = realpath(trim($result->getOutput()))) {
-                $this->editorPath = $path;
-            }
+        if ($this->editorPath !== '') {
+            return;
+        }
+        
+        $cliPath = $this->getCLI()?->getEditorPath(self::getProcessTimeout());
+        if ($cliPath !== null && ($path = realpath($cliPath)) !== false) {
+            $this->editorPath = $path;
+            return;
+        }
+        
+        $result = $this->execute('install-path', '--get');
+        if ($path = realpath(trim($result->getOutput()))) {
+            $this->editorPath = $path;
         }
     }
     
@@ -325,7 +357,8 @@ final class UnityHub {
         $arguments = $this->createEditorInstallation($editor->version, $modules);
         $this->execute(...$arguments);
         
-        foreach ($this->loadInstalledEditors(false) as $version => $path) {
+        $this->hasLoadedEditorsFromCache = false;
+        foreach ($this->loadLegacyInstalledEditors() as $version => $path) {
             if ($version === $editor->version) {
                 $editor->setExecutable($path);
                 break;

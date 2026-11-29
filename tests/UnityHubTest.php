@@ -191,6 +191,91 @@ class UnityHubTest extends TestCase {
         $this->assertSame($output, Fixture::read($cacheFile));
     }
     
+    /**
+     * @param list<string> $cliVersions
+     * @runInSeparateProcess
+     * @dataProvider cliDiscoveryResults
+     */
+    public function testEditorDiscoveryUsesBundledCliWithLegacyFallback(bool $cliSucceeded, array $cliVersions): void {
+        $cache = temp_dir('unity-cli-discovery');
+        ServerEnvironment::setCacheDirectory($cache);
+        $editor = $cache . '/Unity, Editor';
+        $this->assertTrue(touch($editor));
+        $cliInstallPath = $cache . '/CLI Editor Path';
+        $this->assertTrue(mkdir($cliInstallPath));
+        
+        $versions = $cliSucceeded ? $cliVersions : ['2022.3.62f3'];
+        $outputs = [
+            'legacy' => [
+                'editors' => "2022.3.62f3, installed at $editor",
+                'install-path' => $cache
+            ],
+            'cli' => [
+                'editors' => json_encode([
+                    'success' => $cliSucceeded,
+                    'data' => array_map(static fn(string $version): array => ['version' => $version, 'location' => $editor], $cliVersions)
+                ], JSON_THROW_ON_ERROR),
+                'install-path' => $cliSucceeded
+                    ? json_encode(['success' => true, 'data' => ['path' => $cliInstallPath]], JSON_THROW_ON_ERROR)
+                    : 'invalid JSON'
+            ]
+        ];
+        $this->configureDiscoveryCli($cache, $outputs);
+        
+        $hub = new UnityHub();
+        $editors = $hub->getEditors(refresh: true);
+        $this->assertSame($versions, array_keys($editors));
+        foreach ($editors as $installed) {
+            $this->assertSame($editor, $installed->executable);
+        }
+        $this->assertSame(realpath($cliSucceeded ? $cliInstallPath : $cache), $hub->getEditorPath());
+        
+        if ($cliVersions !== []) {
+            $outputs['cli'] = [];
+            file_put_contents($cache . '/discovery.json', json_encode($outputs, JSON_THROW_ON_ERROR));
+            $cachedHub = new UnityHub();
+            $this->assertSame($editor, $cachedHub->getEditors()[$cliVersions[0]]->executable);
+            $this->assertSame(['2022.3.62f3'], array_keys($cachedHub->getEditors(refresh: true)));
+        }
+    }
+    
+    /** @return array<string, array{bool, list<string>}> */
+    public static function cliDiscoveryResults(): array {
+        return [
+            'installed Editors' => [true, ['6000.3.16f1']],
+            'valid empty list' => [true, []],
+            'CLI failure' => [false, []]
+        ];
+    }
+    
+    /** @param array<string, array<string, string>> $outputs */
+    private function configureDiscoveryCli(string $directory, array $outputs): void {
+        $hubExecutable = $directory . '/Unity Hub';
+        $this->assertTrue(touch($hubExecutable));
+        $resources = $directory . '/resources';
+        $this->assertTrue(mkdir($resources));
+        $fixture = __DIR__ . '/../test-files/Command/unity-discovery.php';
+        if (PHP_OS_FAMILY === 'Windows') {
+            $this->assertTrue(copy(PHP_BINARY, $resources . '/unity.exe'));
+            foreach (['version', 'editors', 'install-path'] as $command) {
+                $this->assertTrue(copy($fixture, $directory . '/' . $command));
+            }
+            $path = dirname(PHP_BINARY) . PATH_SEPARATOR . getenv('PATH');
+            putenv('PATH=' . $path);
+            $_ENV['PATH'] = $path;
+            $_SERVER['PATH'] = $path;
+        } else {
+            $script = "#!/bin/sh\n" . 'exec ' . escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($fixture) . ' "$@"' . "\n";
+            file_put_contents($resources . '/unity', $script);
+            chmod($resources . '/unity', 0755);
+        }
+        
+        file_put_contents($directory . '/discovery.json', json_encode($outputs, JSON_THROW_ON_ERROR));
+        $this->assertTrue(chdir($directory));
+        UnityHub::setHubLocator(new LocateHubFromCommand([PHP_BINARY, $fixture, 'legacy'], executable: $hubExecutable));
+        UnityHub::setLoggingEnabled(false);
+    }
+    
     private function assertEditorIsValid(UnityEditor $editor, string $version): void {
         $this->assertInstanceOf(UnityEditor::class, $editor);
         $this->assertTrue($editor->isInstalled());

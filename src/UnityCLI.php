@@ -9,6 +9,11 @@ use Symfony\Component\Process\Process;
 /** Runs commands through the Unity CLI bundled with Unity Hub. */
 final class UnityCLI {
     
+    // Beta 5 fixed installed-editor queries hanging when the release feed was unavailable.
+    private const INSTALLED_EDITORS_MINIMUM_VERSION = '0.1.0-beta.5';
+    
+    private const INSTALL_PATH_MINIMUM_VERSION = '0.1.0-beta.4';
+    
     private const PERSONAL_LICENSE_MINIMUM_VERSION = '0.1.0-beta.7';
     
     private bool $versionProbed = false;
@@ -80,6 +85,51 @@ final class UnityCLI {
         } catch (ProcessRuntimeException) {
             return false;
         }
+    }
+    
+    /** @return array<string, string>|null */
+    public function getInstalledEditors(int $timeout = 0): ?array {
+        $data = $this->readJsonData(['editors', '--installed'], self::INSTALLED_EDITORS_MINIMUM_VERSION, $timeout);
+        if (! is_array($data)) {
+            return null;
+        }
+        
+        $editors = [];
+        foreach ($data as $editor) {
+            $version = $editor->version ?? null;
+            $path = $editor->location ?? null;
+            if (! is_string($version) || $version === '' || ! is_string($path) || $path === '') {
+                return null;
+            }
+            $editors[$version] = $path;
+        }
+        return $editors;
+    }
+    
+    public function getEditorPath(int $timeout = 0): ?string {
+        $data = $this->readJsonData(['install-path', '--get'], self::INSTALL_PATH_MINIMUM_VERSION, $timeout);
+        $path = $data->path ?? null;
+        return is_string($path) && $path !== '' ? $path : null;
+    }
+    
+    /** @param list<string> $arguments */
+    private function readJsonData(array $arguments, string $minimumVersion, int $timeout): mixed {
+        $version = $this->getVersion();
+        if ($version === null || version_compare(explode('+', $version, 2)[0], $minimumVersion, '<')) {
+            return null;
+        }
+        
+        $process = $this->createProcess([...$arguments, '--format', 'json', '--non-interactive'], $timeout);
+        try {
+            if ($process->run() !== 0) {
+                return null;
+            }
+        } catch (ProcessRuntimeException) {
+            return null;
+        }
+        
+        $result = json_decode($process->getOutput());
+        return ($result->success ?? null) === true ? ($result->data ?? null) : null;
     }
     
     /** @param list<string> $arguments */
