@@ -3,7 +3,6 @@ declare(strict_types = 1);
 
 namespace Slothsoft\Unity;
 
-use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\BrowserKit\CookieJar;
 use Symfony\Component\BrowserKit\HttpBrowser;
 use Symfony\Component\DomCrawler\Crawler;
@@ -23,16 +22,6 @@ use DOMElement;
 final class UnityLicensor {
     
     private const UNITY_INIT_LOGIN = 'https://license.unity3d.com/genesis/oauth/logout_callback';
-    
-    private const UNITY_AUTH_CSRF = 'https://login.unity.com/api/auth/csrf';
-    
-    private const UNITY_AUTH_CREDENTIALS = 'https://login.unity.com/api/auth/callback/credentials';
-    
-    private const UNITY_AUTH_CALLBACK = 'https://login.unity.com/en/sign-in';
-    
-    private const UNITY_AUTH_SECURITY_CHECK = '/sign-in/security-check';
-    
-    private const UNITY_AUTH_SECURITY_ACTION = 'verifyEmailSecurityCode';
     
     private const UNITY_INIT_ACTIVATION = 'https://license.unity3d.com/manual';
     
@@ -145,10 +134,8 @@ final class UnityLicensor {
         $startTime = new DateTimeImmutable();
         
         if ($crawler->filterXPath('.//input[@name = "email"]')->count() > 0) {
-            $crawler = $this->loginWithAuthJs();
-            if (str_ends_with((string) parse_url($crawler->getUri() ?? '', PHP_URL_PATH), self::UNITY_AUTH_SECURITY_CHECK)) {
-                $crawler = $this->completeSecurityCheck($crawler, $startTime);
-            }
+            $login = new UnityAccountLogin($this->client, $this->browser, $this->userMail, $this->userPassword);
+            $crawler = $login->signIn($startTime);
         } else {
             $form = $crawler->selectButton('commit')->form();
             $form->disableValidation();
@@ -228,117 +215,6 @@ final class UnityLicensor {
         });
         
         return sprintf('Page text: [%s]. Controls: [%s]. Scripts: [%s].', implode(' | ', array_unique(array_filter($text))), implode(', ', $controls), implode(', ', $scripts));
-    }
-    
-    private function loginWithAuthJs(): Crawler {
-        $deviceFingerprint = hash('sha256', $this->userMail . "\0" . microtime(true));
-        $this->cookies->set(new Cookie('device_fp', $deviceFingerprint, null, '/', 'login.unity.com', true, false, false, 'Lax'));
-        
-        $this->browser->request('GET', self::UNITY_AUTH_CSRF);
-        $csrfResponse = json_decode($this->browser->getInternalResponse()->getContent(), true);
-        $csrfToken = is_array($csrfResponse) ? ($csrfResponse['csrfToken'] ?? null) : null;
-        
-        if (! is_string($csrfToken) or $csrfToken === '') {
-            throw new Exception(sprintf('Failed to retrieve a CSRF token from "%s".', self::UNITY_AUTH_CSRF));
-        }
-        
-        $this->browser->request('POST', self::UNITY_AUTH_CREDENTIALS, [
-            'email' => $this->userMail,
-            'password' => $this->userPassword,
-            'csrfToken' => $csrfToken,
-            'callbackUrl' => self::UNITY_AUTH_CALLBACK
-        ], [], [
-            'HTTP_X_AUTH_RETURN_REDIRECT' => '1'
-        ]);
-        
-        $loginResponse = json_decode($this->browser->getInternalResponse()->getContent(), true);
-        $redirectUrl = is_array($loginResponse) ? ($loginResponse['url'] ?? null) : null;
-        
-        if (! is_string($redirectUrl) or $redirectUrl === '') {
-            throw new Exception(sprintf('Failed to authenticate through "%s".', self::UNITY_AUTH_CREDENTIALS));
-        }
-        
-        return $this->followMetaRefresh($this->browser->request('GET', $redirectUrl));
-    }
-    
-    private function completeSecurityCheck(Crawler $crawler, DateTimeImmutable $startTime): Crawler {
-        if (! MailboxAccess::hasCredentials()) {
-            throw new Exception(sprintf('Unity sent a security code to "%s", but mail access has not been granted via the environment variables "%s" and "%s".', $this->userMail, MailboxAccess::ENV_EMAIL_USR, MailboxAccess::ENV_EMAIL_PSW));
-        }
-        
-        $mailbox = new MailboxAccess();
-        $code = $mailbox->waitForLatestBy(self::UNITY_EMAIL, $startTime, new DateInterval('PT5M'), self::UNITY_2FA_PATTERN);
-        if ($code === null) {
-            throw new Exception(sprintf('Unity sent a security code to "%s", but no matching email arrived within five minutes.', $this->userMail));
-        }
-        
-        $action = $this->findServerAction($crawler, self::UNITY_AUTH_SECURITY_ACTION);
-        $securityCheckUrl = $crawler->getUri() ?? throw new Exception('Unity did not provide a security check URL.');
-        $body = json_encode([
-            $code,
-            [
-                'rememberDevice' => true
-            ]
-        ], JSON_THROW_ON_ERROR);
-        
-        $this->browser->request('POST', $securityCheckUrl, [], [], [
-            'HTTP_ACCEPT' => 'text/x-component',
-            'HTTP_NEXT_ACTION' => $action,
-            'CONTENT_TYPE' => 'text/plain;charset=UTF-8'
-        ], $body);
-        
-        $actionResponse = $this->browser->getInternalResponse();
-        if ($actionResponse->getStatusCode() !== 200) {
-            throw new Exception(sprintf('Unity rejected the security code with HTTP status %d.', $actionResponse->getStatusCode()));
-        }
-        
-        $crawler = $this->followMetaRefresh($this->browser->request('GET', $securityCheckUrl));
-        if (str_ends_with((string) parse_url($crawler->getUri() ?? '', PHP_URL_PATH), self::UNITY_AUTH_SECURITY_CHECK)) {
-            $responseContent = str_replace([
-                $code,
-                $this->userMail
-            ], [
-                '[code]',
-                '[email]'
-            ], substr($actionResponse->getContent(), 0, 4000));
-            throw new Exception(sprintf('Unity did not accept the security code. Action response headers: [%s]. Action response: %s', implode(', ', array_keys($actionResponse->getHeaders())), $responseContent));
-        }
-        
-        return $crawler;
-    }
-    
-    private function findServerAction(Crawler $crawler, string $actionName): string {
-        $pattern = '/createServerReference\)\("([a-f0-9]+)"(?:(?!createServerReference).){0,512}"' . preg_quote($actionName, '/') . '"/s';
-        
-        foreach ($crawler->filterXPath('.//script[@src]') as $scriptNode) {
-            assert($scriptNode instanceof DOMElement);
-            $scriptUrl = $scriptNode->getAttribute('src');
-            if ($scriptUrl === '') {
-                continue;
-            }
-            
-            $script = $this->client->request('GET', $scriptUrl)->getContent();
-            $match = [];
-            if (preg_match($pattern, $script, $match)) {
-                return $match[1];
-            }
-        }
-        
-        throw new Exception(sprintf('Failed to locate Unity server action "%s".', $actionName));
-    }
-    
-    private function followMetaRefresh(Crawler $crawler): Crawler {
-        $metaRefresh = $crawler->filterXPath('.//meta[translate(@http-equiv, "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz") = "refresh"]');
-        
-        if ($metaRefresh->count() > 0) {
-            $redirect = $crawler->filterXPath('.//a[@href]');
-            if ($redirect->count() === 0) {
-                throw new Exception(sprintf('Unity returned a meta refresh without a redirect link at "%s".', $crawler->getUri()));
-            }
-            $crawler = $this->browser->click($redirect->link());
-        }
-        
-        return $crawler;
     }
     
     private function getUploadCookies(): string {

@@ -12,6 +12,7 @@ Historical entries are reconstructed from Git tags and the changes between relea
 ### Added
 
 - Discover the bundled Unity CLI through `UnityHub::getCLI()` and try Personal activation on versions that support it before falling back to web signing.
+- Use configured Unity account credentials to sign in through the bundled CLI and activate Personal before the first Editor run on fresh agents.
 
 ### Changed
 

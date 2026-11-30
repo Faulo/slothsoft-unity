@@ -63,6 +63,41 @@ final class UnityEditorTest extends TestCase {
         ];
     }
     
+    /**
+     * @runInSeparateProcess
+     * @dataProvider freshPersonalLicenseStates
+     */
+    public function testExecutePreparesPersonalLicenseBeforeFirstRun(bool $alreadyActivated): void {
+        [$editor, $activationFile] = $this->createEditorWithPersonalCli(0, withCredentials: true);
+        if ($alreadyActivated) {
+            $this->assertTrue(touch($activationFile));
+        }
+        $editor->execute(true, '-quit');
+        $editor->execute(true, '-quit');
+        
+        $this->assertSame("licensed\nlicensed\n", file_get_contents($activationFile . '.editor'));
+        $this->assertSame('.', file_get_contents($activationFile . '.license-status'));
+        $this->assertSame(! $alreadyActivated, is_file($activationFile . '.cli'));
+    }
+    
+    /** @return array<string, array{bool}> */
+    public static function freshPersonalLicenseStates(): array {
+        return ['fresh profile' => [false], 'license already active' => [true]];
+    }
+    
+    /** @runInSeparateProcess */
+    public function testPersonalCliSignInFailureStillUsesLegacyActivation(): void {
+        [$editor, $activationFile] = $this->createEditorWithPersonalCli(3, withCredentials: true);
+        try {
+            $editor->execute(true, '-quit');
+            $this->fail('Expected the unlicensed editor to fail.');
+        } catch (ExecutionError $error) {
+            $this->assertSame(198, $error->getExitCode());
+        }
+        $this->assertSame('.', file_get_contents($activationFile . '.login'));
+        $this->assertFileExists($activationFile . '.legacy');
+    }
+    
     /** @runInSeparateProcess */
     public function testPersonalCliActivationFallsBackWithoutAUserSession(): void {
         [$editor, $activationFile] = $this->createEditorWithPersonalCli(3);
@@ -112,7 +147,7 @@ final class UnityEditorTest extends TestCase {
     }
     
     /** @return array{UnityEditor, string} */
-    private function createEditorWithPersonalCli(int $exitCode, bool $nested = true, ?string $version = '1.0.0-beta.13'): array {
+    private function createEditorWithPersonalCli(int $exitCode, bool $nested = true, ?string $version = '1.0.0-beta.13', bool $withCredentials = false): array {
         $directory = temp_dir('unity-personal-license');
         $activationFile = $directory . DIRECTORY_SEPARATOR . 'activated';
         $fixture = __DIR__ . '/../test-files/Command/unity-personal-license.php';
@@ -125,7 +160,9 @@ final class UnityEditorTest extends TestCase {
         $environment = [
             'SLOTHSOFT_UNITY_TEST_CLI_VERSION' => $version ?? '',
             'SLOTHSOFT_UNITY_TEST_ACTIVATION_FILE' => $activationFile,
-            'SLOTHSOFT_UNITY_TEST_ACTIVATION_EXIT' => (string) $exitCode
+            'SLOTHSOFT_UNITY_TEST_ACTIVATION_EXIT' => (string) $exitCode,
+            UnityLicensor::ENV_UNITY_LICENSE_EMAIL => $withCredentials ? 'unity@example.invalid' : '',
+            UnityLicensor::ENV_UNITY_LICENSE_PASSWORD => $withCredentials ? 'fixture-password' : ''
         ];
         
         if (PHP_OS_FAMILY === 'Windows') {
@@ -134,6 +171,7 @@ final class UnityEditorTest extends TestCase {
                 $this->assertTrue(copy(PHP_BINARY, $cliDirectory . '/unity.exe'));
                 $this->assertTrue(copy($fixture, $directory . '/version'));
                 $this->assertTrue(copy($fixture, $directory . '/license'));
+                $this->assertTrue(copy($fixture, $directory . '/auth'));
             }
             $this->assertTrue(chdir($directory));
             $environment['PATH'] = dirname(PHP_BINARY) . PATH_SEPARATOR . getenv('PATH');

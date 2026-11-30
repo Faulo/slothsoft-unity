@@ -189,6 +189,11 @@ final class UnityEditor {
     
     public function execute(bool $validateExitCode, string ...$arguments): Process {
         assert($this->isInstalled());
+        if (UnityLicensor::hasCredentialsInEnvironment()
+            && ! in_array(self::ARGUMENT_LICENSE_CREATE, $arguments, true)
+            && ! in_array(self::ARGUMENT_LICENSE_USE, $arguments, true)) {
+            $this->hub->getCLI()?->preparePersonalLicense();
+        }
         if (getenv('UNITY_LEGACY_BEE_COMPAT') === '1') {
             LinuxBeeCompatibility::prepare($this->version, (string) $this->executable);
         }

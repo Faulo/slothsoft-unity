@@ -30,7 +30,7 @@ These parts are suitable for use in new or maintained Unity automation code:
   - Process-wide Unity Hub facade for locating Unity Hub, listing installed editors, installing editors and modules, resolving Unity changesets, preparing license files, and finding Unity projects or packages.
   - Uses `HubLocatorInterface` implementations for platform-specific Unity Hub command discovery.
 - `Slothsoft\Unity\UnityCLI`
-  - Wraps the CLI bundled with Unity Hub. `UnityHub::getCLI()` discovers the executable. `getVersion()` probes on demand and caches the result per executable for the PHP process. Each operation checks its own version requirements. Personal activation uses CLI 0.1.0-beta.7 or newer.
+  - Wraps the CLI bundled with Unity Hub. `UnityHub::getCLI()` discovers the executable. `getVersion()` probes on demand and caches the result per executable for the PHP process. Each operation checks its own version requirements.
 - `Slothsoft\Unity\UnityEditor`
   - Wrapper around one Unity Editor installation.
   - Executes editor batchmode commands, installs editor modules, creates empty projects, and handles license activation retries.
@@ -326,17 +326,20 @@ Useful environment variables:
 - `UNITY_EMPTY_MANIFEST`
   - Path to the empty package manifest copied into temporary package-install projects.
 - `UNITY_CREDENTIALS_USR` and `UNITY_CREDENTIALS_PSW`
-  - Unity account credentials for manual activation signing.
+  - Unity account credentials for CLI sign-in and manual activation signing.
 - `STEAM_CREDENTIALS_USR` and `STEAM_CREDENTIALS_PSW`
   - Steam credentials for `steam-login`.
 - `EMAIL_CREDENTIALS_USR` and `EMAIL_CREDENTIALS_PSW`
   - Mailbox credentials used to retrieve Unity and Steam email verification codes.
 
-When an Editor needs a Personal license, the package first tries the bundled CLI
-if its version supports Personal activation. The CLI uses an existing Unity
-account session and runs with `--non-interactive` and `--accept-eula`. When the
-CLI is unavailable or activation fails, the package tries manual activation and
-web signing.
+Personal activation uses bundled CLI 0.1.0-beta.7 or newer. With CLI 1.0.0-beta.13
+or newer and Unity account credentials configured, the package checks for an
+active license before the first Editor run. If needed, it signs in through
+Unity's account flow and activates Personal with `--non-interactive` and
+`--accept-eula`. It reads an emailed verification code from the configured mailbox
+if Unity requests one. On Linux, the beta.13 sign-in needs a working credential
+store such as an unlocked Secret Service keyring. The package uses manual
+activation and web signing if the CLI path is unavailable or fails.
 
 `MailboxAccess` uses a PHP IMAP client for Unity and Steam verification mail.
 The native `ext-imap` extension is no longer required. The default connection

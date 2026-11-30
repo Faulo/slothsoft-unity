@@ -3,6 +3,9 @@ declare(strict_types = 1);
 
 namespace Slothsoft\Unity;
 
+use Exception;
+use Symfony\Component\BrowserKit\HttpBrowser;
+use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\Process\Exception\RuntimeException as ProcessRuntimeException;
 use Symfony\Component\Process\Process;
 
@@ -20,12 +23,18 @@ final class UnityCLI {
     
     private const PERSONAL_LICENSE_MINIMUM_VERSION = '0.1.0-beta.7';
     
+    private const HEADLESS_LOGIN_MINIMUM_VERSION = '1.0.0-beta.13';
+    
     // Beta 8 fixed releases ignoring the limit.
     private const RELEASES_MINIMUM_VERSION = '0.1.0-beta.8';
     
     private bool $versionProbed = false;
     
     private ?string $version = null;
+    
+    private bool $hasCheckedPersonalLicense = false;
+    
+    private bool $hasTriedAccountLogin = false;
     
     private function __construct(private readonly string $executable) {
     }
@@ -78,6 +87,30 @@ final class UnityCLI {
             return false;
         }
         
+        if ($this->runPersonalActivation()) {
+            return true;
+        }
+        
+        if ($this->hasTriedAccountLogin || ! UnityLicensor::hasCredentialsInEnvironment() || ! $this->supportsVersion(self::HEADLESS_LOGIN_MINIMUM_VERSION)) {
+            return false;
+        }
+        $this->hasTriedAccountLogin = true;
+        $status = $this->readJsonData(['auth', 'status'], self::HEADLESS_LOGIN_MINIMUM_VERSION);
+        return ($status->loggedIn ?? null) !== true && $this->signIn() && $this->runPersonalActivation();
+    }
+    
+    public function preparePersonalLicense(): void {
+        if ($this->hasCheckedPersonalLicense || ! $this->supportsVersion(self::HEADLESS_LOGIN_MINIMUM_VERSION)) {
+            return;
+        }
+        $this->hasCheckedPersonalLicense = true;
+        $status = $this->readJsonData(['license', 'status'], self::HEADLESS_LOGIN_MINIMUM_VERSION);
+        if (($status->active ?? null) !== true) {
+            $this->activatePersonalLicense();
+        }
+    }
+    
+    private function runPersonalActivation(): bool {
         $process = $this->createProcess([
             'license',
             'activate',
@@ -91,6 +124,60 @@ final class UnityCLI {
         } catch (ProcessRuntimeException) {
             return false;
         }
+    }
+    
+    private function signIn(): bool {
+        $process = $this->createProcess(['auth', 'login', '--format', 'json', '--non-interactive']);
+        $process->setEnv([
+            ...$process->getEnv(),
+            UnityLicensor::ENV_UNITY_LICENSE_EMAIL => false,
+            UnityLicensor::ENV_UNITY_LICENSE_PASSWORD => false,
+            MailboxAccess::ENV_EMAIL_USR => false,
+            MailboxAccess::ENV_EMAIL_PSW => false
+        ]);
+        
+        try {
+            $process->start();
+            $url = $this->waitForSignInUrl($process);
+            if ($url === null) {
+                return false;
+            }
+            
+            $client = HttpClient::create(['timeout' => 30, 'max_duration' => 30]);
+            $login = new UnityAccountLogin($client, new HttpBrowser($client), (string) getenv(UnityLicensor::ENV_UNITY_LICENSE_EMAIL), (string) getenv(UnityLicensor::ENV_UNITY_LICENSE_PASSWORD));
+            $login->authorizeCli($url);
+            
+            $deadline = microtime(true) + 35;
+            while ($process->isRunning() && microtime(true) < $deadline) {
+                $process->checkTimeout();
+                usleep(100000);
+            }
+            return $process->getExitCode() === 0;
+        } catch (Exception) {
+            return false;
+        } finally {
+            if ($process->isRunning()) {
+                $process->stop(0);
+            }
+        }
+    }
+    
+    private function waitForSignInUrl(Process $process): ?string {
+        $deadline = microtime(true) + 15;
+        while (microtime(true) < $deadline) {
+            $process->checkTimeout();
+            foreach (explode("\n", $process->getOutput()) as $line) {
+                $message = json_decode($line, true)['message'] ?? null;
+                if (is_string($message) && str_starts_with($message, 'auth_url=')) {
+                    return substr($message, strlen('auth_url='));
+                }
+            }
+            if (! $process->isRunning()) {
+                return null;
+            }
+            usleep(100000);
+        }
+        return null;
     }
     
     /** @return array<string, string>|null */
