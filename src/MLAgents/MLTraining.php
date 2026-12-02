@@ -14,6 +14,7 @@ use Slothsoft\Unity\UnityProject;
  * @author Daniel Schulz
  * @since 2020-12-25
  * @deprecated Legacy ML-Agents automation should not be used for new code.
+ * @internal
  */
 final class MLTraining {
     

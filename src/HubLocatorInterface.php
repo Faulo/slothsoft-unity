@@ -18,5 +18,6 @@ interface HubLocatorInterface {
     
     public function exists(): bool;
     
+    /** Returns the Hub executable path for bundled CLI discovery, or null when unavailable. */
     public function getExecutablePath(): ?string;
 }

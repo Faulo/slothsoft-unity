@@ -9,29 +9,27 @@ Historical entries are reconstructed from Git tags and the changes between relea
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-02
+
 ### Added
 
-- Discover the bundled Unity CLI through `UnityHub::getCLI()` and try Personal activation on versions that support it before falling back to web signing.
+- Discover the bundled Unity CLI and try Personal activation on versions that support it before falling back to web signing.
 - Use configured Unity account credentials to sign in through the bundled CLI and activate Personal before the first Editor run on fresh agents.
 
 ### Changed
 
+- **Breaking:** Limit the supported PHP API to the documented bootstrap configuration methods and types. Composer commands and Farah assets remain supported.
+- **Breaking:** Custom `HubLocatorInterface` implementations must provide `getExecutablePath(): ?string`. Return `null` when the Hub executable path is unavailable.
 - Read installed Editors and the Editor install path through the bundled Unity CLI when available, with legacy Hub discovery as a fallback.
 - Show bundled Unity CLI help through `unity-help` and the Hub help asset, with legacy Hub help as a fallback.
 - Forward module installation requests to the bundled Unity CLI's `editors module add` when supported. Use the installer's output and exit status.
 - Use the bundled Unity CLI to install Editors and refresh installed Editor discovery after installation. Older Hub installations continue to use the legacy installer.
 - Use the bundled CLI release catalog for recent Editor selection. Use the public Release API for LTS selection, older versions, and missing changesets.
-- Custom `HubLocatorInterface` implementations must provide `getExecutablePath()`, returning `null` when the Hub executable is unavailable.
-
-## [2.25.0] - 2026-11-28
-
-### Changed
-
 - Read Unity and Steam verification email with ImapEngine using Symfony MIME 7.4. Composer installations no longer require the native IMAP extension. ([#17](https://github.com/Faulo/slothsoft-unity/issues/17))
 
 ### Fixed
 
-- Refresh Unity Hub's installed editor list before the empty-project smoke test selects an editor. Call `UnityHub::getEditors(refresh: true)` to refresh the list explicitly.
+- Refresh Unity Hub's installed editor list before the empty-project smoke test selects an editor.
 
 ## [2.24.3] - 2026-11-20
 
@@ -834,8 +832,8 @@ Historical entries are reconstructed from Git tags and the changes between relea
 ### Added
 - Initial release with Unity project, Git project, and ML-Agents helpers.
 
-[Unreleased]: https://github.com/Faulo/slothsoft-unity/compare/2.25.0...HEAD
-[2.25.0]: https://github.com/Faulo/slothsoft-unity/compare/2.24.3...2.25.0
+[Unreleased]: https://github.com/Faulo/slothsoft-unity/compare/3.0.0...HEAD
+[3.0.0]: https://github.com/Faulo/slothsoft-unity/compare/2.24.3...3.0.0
 [2.24.3]: https://github.com/Faulo/slothsoft-unity/compare/2.24.2...2.24.3
 [2.24.2]: https://github.com/Faulo/slothsoft-unity/compare/2.24.1...2.24.2
 [2.24.1]: https://github.com/Faulo/slothsoft-unity/compare/2.24.0...2.24.1

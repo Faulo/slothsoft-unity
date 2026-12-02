@@ -10,6 +10,7 @@ use Symfony\Component\Process\Process;
  *
  * @author Daniel Schulz
  * @since 2022-01-03
+ * @internal
  */
 final class LocateHubFromWindowsRegistry implements HubLocatorInterface {
     

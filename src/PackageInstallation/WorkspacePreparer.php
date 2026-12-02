@@ -6,6 +6,7 @@ use Throwable;
 
 /**
  * Reuses exact project roots and delegates Unity-backed project creation.
+ * @internal
  */
 final readonly class WorkspacePreparer {
     public function __construct(private WorkspaceClassifier $classifier, private WorkspaceInitializerInterface $initializer) {

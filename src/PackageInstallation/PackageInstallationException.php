@@ -6,6 +6,7 @@ use RuntimeException;
 
 /**
  * Reports validation and filesystem failures during package installation.
+ * @internal
  */
 final class PackageInstallationException extends RuntimeException {
 }

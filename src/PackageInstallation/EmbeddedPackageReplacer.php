@@ -10,6 +10,7 @@ use Throwable;
  * The old destination is retained as a sibling backup until the caller has
  * committed its manifest. Source links are rejected, and removal handles links
  * as nodes without following them, including Windows junctions.
+ * @internal
  */
 final class EmbeddedPackageReplacer {
     private WorkspaceClassifier $workspaceClassifier;

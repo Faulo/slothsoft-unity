@@ -13,6 +13,7 @@ use Slothsoft\Unity\Command\Reporting\JUnitReporter;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Command\Command;
 
+/** @internal */
 final readonly class ApplicationFactory {
     
     /**

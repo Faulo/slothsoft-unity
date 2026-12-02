@@ -7,6 +7,7 @@ use DOMDocument;
 
 /**
  * High-level integration API for transforming, validating, and writing JUnit.
+ * @internal
  */
 final readonly class JUnitReporter {
     

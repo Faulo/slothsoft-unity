@@ -12,6 +12,7 @@ use DOMDocument;
  *
  * @author Daniel Schulz
  * @since 2022-09-17
+ * @internal
  */
 final class SettingExecutable extends ProjectExecutableBase {
     

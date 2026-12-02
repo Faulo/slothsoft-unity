@@ -1,5 +1,6 @@
 <?php
 declare(strict_types = 1);
+
 namespace Slothsoft\Unity;
 
 use Slothsoft\Core\FileSystem;
@@ -36,23 +37,28 @@ final class UnityPackage {
         return self::emptyManifestFile()->getValue();
     }
     
+    /** @internal */
     const PACKAGES_DIRECTORY = DIRECTORY_SEPARATOR . 'Packages' . DIRECTORY_SEPARATOR;
     
+    /** @internal */
     const MANIFEST_FILE = DIRECTORY_SEPARATOR . 'Packages' . DIRECTORY_SEPARATOR . 'manifest.json';
     
     private UnityPackageInfo $info;
     
     private UnityEditor $editor;
     
+    /** @internal */
     public function __construct(UnityPackageInfo $info, UnityEditor $editor) {
         $this->info = $info;
         $this->editor = $editor;
     }
     
+    /** @internal */
     public function __toString(): string {
         return $this->info->path;
     }
     
+    /** @internal */
     public function createEmptyProject(string $path): UnityProject {
         $this->ensureEditorIsInstalled();
         
@@ -67,14 +73,17 @@ final class UnityPackage {
         return $project;
     }
     
+    /** @internal */
     public function getEditorVersion(): string {
         return $this->editor->version;
     }
     
+    /** @internal */
     public function ensureEditorIsInstalled(): bool {
         return $this->editor->isInstalled() or $this->editor->install();
     }
     
+    /** @internal */
     public function ensureEditorIsLicensed(string $projectPath): bool {
         return $this->editor->isLicensed($projectPath) or $this->editor->license($projectPath);
     }

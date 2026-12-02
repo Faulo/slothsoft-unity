@@ -5,5 +5,6 @@ namespace Slothsoft\Unity\Command\Reporting;
 
 use RuntimeException;
 
+/** @internal */
 class ReportingException extends RuntimeException {
 }

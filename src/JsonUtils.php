@@ -9,6 +9,7 @@ use Symfony\Component\Filesystem\Exception\FileNotFoundException;
  *
  * @author Daniel Schulz
  * @since 2024-06-30
+ * @internal
  */
 final class JsonUtils {
     

@@ -17,6 +17,7 @@ use Throwable;
 
 /**
  * Symfony application that also reports command-line validation failures.
+ * @internal
  */
 final class UnityApplication extends Application {
     

@@ -6,6 +6,7 @@ use RuntimeException;
 
 /**
  * Prepares cached and freshly installed Linux 2021.3 editors before execution.
+ * @internal
  */
 final class LinuxBeeCompatibility {
     private const MARKER = "slothsoft/unity-bee-v1\n";

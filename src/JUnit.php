@@ -7,6 +7,7 @@ namespace Slothsoft\Unity;
  *
  * @author Daniel Schulz
  * @since 2022-07-20
+ * @internal
  */
 final class JUnit {
     

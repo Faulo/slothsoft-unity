@@ -12,6 +12,7 @@ use Slothsoft\Unity\UnityHub;
 
 /**
  * Creates an empty Unity project using the latest final matching editor.
+ * @internal
  */
 final class EmptyProjectExecutable extends ExecutableBase {
     

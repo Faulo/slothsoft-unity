@@ -9,7 +9,11 @@ use Slothsoft\Unity\UnityLicensor;
 use Symfony\Component\Process\Process;
 use SensitiveParameter;
 
-/** Masks known passwords and additional secrets in command-line diagnostics. */
+/**
+ * Masks known passwords and additional secrets in command-line diagnostics.
+ *
+ * @internal
+ */
 final readonly class CommandLineRedactor {
     
     public const MARKER = '[REDACTED]';

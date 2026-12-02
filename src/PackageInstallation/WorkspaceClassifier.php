@@ -7,6 +7,7 @@ namespace Slothsoft\Unity\PackageInstallation;
  *
  * A project is recognized from the same two exact-root marker files required by
  * UnityProjectInfo. Parent and child directories are deliberately never scanned.
+ * @internal
  */
 final class WorkspaceClassifier {
     private const PROJECT_VERSION_FILE = 'ProjectSettings' . DIRECTORY_SEPARATOR . 'ProjectVersion.txt';

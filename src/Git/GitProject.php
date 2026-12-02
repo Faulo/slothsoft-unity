@@ -10,6 +10,7 @@ use Symfony\Component\Process\Process;
  *
  * @author Daniel Schulz
  * @since 2020-12-25
+ * @internal
  */
 final class GitProject {
     

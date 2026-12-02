@@ -9,7 +9,11 @@ use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\Process\Exception\RuntimeException as ProcessRuntimeException;
 use Symfony\Component\Process\Process;
 
-/** Runs commands through the Unity CLI bundled with Unity Hub. */
+/**
+ * Runs commands through the Unity CLI bundled with Unity Hub.
+ *
+ * @internal
+ */
 final class UnityCLI {
     
     // Beta 5 fixed installed-editor queries hanging when the release feed was unavailable.

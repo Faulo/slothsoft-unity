@@ -19,6 +19,7 @@ use SensitiveParameter;
  *
  * @author Daniel Schulz
  * @since 2025-04-21
+ * @internal
  */
 final class MailboxAccess {
     

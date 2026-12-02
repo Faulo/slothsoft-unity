@@ -11,6 +11,7 @@ use Slothsoft\Core\FileSystem;
  *
  * @author Daniel Schulz
  * @since 2022-07-15
+ * @internal
  */
 final class UnityBuildTarget {
     

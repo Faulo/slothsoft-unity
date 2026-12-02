@@ -13,6 +13,7 @@ use DOMElement;
  *
  * @author Daniel Schulz
  * @since 2020-12-25
+ * @internal
  */
 final class UnityProject {
     

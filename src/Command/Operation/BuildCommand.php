@@ -11,6 +11,7 @@ use Slothsoft\Unity\UnityBuildTarget;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 
+/** @internal */
 final class BuildCommand extends AbstractAssetCommand {
     
     public function __construct(AssetExecutorInterface $executor) {

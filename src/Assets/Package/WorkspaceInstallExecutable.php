@@ -22,6 +22,7 @@ use Throwable;
 
 /**
  * Installs an embedded package into a missing, empty, or exact project root.
+ * @internal
  */
 final class WorkspaceInstallExecutable extends ExecutableBase {
     

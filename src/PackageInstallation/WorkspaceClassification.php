@@ -4,6 +4,7 @@ namespace Slothsoft\Unity\PackageInstallation;
 
 /**
  * The result of examining one workspace path without searching around it.
+ * @internal
  */
 final readonly class WorkspaceClassification {
     public function __construct(private string $path, private WorkspaceState $state) {

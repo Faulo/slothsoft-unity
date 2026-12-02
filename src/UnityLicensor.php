@@ -18,6 +18,7 @@ use DOMElement;
  *
  * @author Daniel Schulz
  * @since 2025-04-20
+ * @internal
  */
 final class UnityLicensor {
     

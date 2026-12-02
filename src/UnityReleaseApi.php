@@ -8,6 +8,7 @@ use JsonException;
 
 /**
  * Resolves Unity editor releases through Unity's official Release API.
+ * @internal
  */
 final class UnityReleaseApi {
 

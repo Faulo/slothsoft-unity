@@ -11,6 +11,7 @@ use Symfony\Component\Process\Process;
  *
  * @author Daniel Schulz
  * @since 2022-06-29
+ * @internal
  */
 final class LocateHubFromCommand implements HubLocatorInterface {
     

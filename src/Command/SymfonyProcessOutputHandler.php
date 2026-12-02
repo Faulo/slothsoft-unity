@@ -6,6 +6,7 @@ namespace Slothsoft\Unity\Command;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Process\Process;
 
+/** @internal */
 final readonly class SymfonyProcessOutputHandler implements UnityProcessOutputHandlerInterface {
     
     public function __construct(

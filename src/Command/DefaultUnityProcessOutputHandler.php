@@ -7,6 +7,7 @@ use Slothsoft\Unity\UnityEnvironment;
 use Slothsoft\Unity\UnityHub;
 use Symfony\Component\Process\Process;
 
+/** @internal */
 final readonly class DefaultUnityProcessOutputHandler implements UnityProcessOutputHandlerInterface {
     
     public function onProcessStarted(Process $process): void {

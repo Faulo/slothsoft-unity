@@ -22,6 +22,7 @@ use Throwable;
  */
 final class UnityHub {
     
+    /** @internal */
     public static bool $USE_UNITY_ARCHIVE = false;
     
     private const UNITY_VERSION_HISTORY = 'https://symbolserver.unity3d.com/000Admin/history.txt';
@@ -34,6 +35,7 @@ final class UnityHub {
     
     private const UNITY_ARCHIVE_ALPHA = 'https://unity.com/releases/editor/alpha/';
     
+    /** @internal */
     public static function getInstance(): self {
         static $instance;
         if ($instance === null) {
@@ -145,10 +147,12 @@ final class UnityHub {
         return self::hubLocator()->getValue();
     }
     
+    /** @internal */
     public function isInstalled(): bool {
         return self::getHubLocator()->exists();
     }
     
+    /** @internal */
     public function getCLI(): ?UnityCLI {
         try {
             $hubExecutable = self::getHubLocator()->getExecutablePath();
@@ -158,6 +162,7 @@ final class UnityHub {
         }
     }
     
+    /** @internal */
     public function activatePersonalLicenseThroughCLI(): bool {
         return $this->getCLI()?->activatePersonalLicense() ?? false;
     }
@@ -200,6 +205,7 @@ final class UnityHub {
     /**
      * @param bool $refresh Query installed Editors even if the list is cached.
      * @return array<string, UnityEditor>
+     * @internal
      */
     public function getEditors(bool $refresh = false): array {
         $this->loadEditors(! $refresh);
@@ -321,6 +327,7 @@ final class UnityHub {
         }
     }
     
+    /** @internal */
     public function getEditorPath(): string {
         $this->loadEditorPath();
         return $this->editorPath;
@@ -343,6 +350,7 @@ final class UnityHub {
         }
     }
     
+    /** @internal */
     public function getEditorByVersion(string $version): UnityEditor {
         $this->loadEditors(true);
         if (! isset($this->editors[$version]) and $this->hasLoadedEditorsFromCache) {
@@ -356,6 +364,7 @@ final class UnityHub {
         return $this->editors[$version];
     }
     
+    /** @internal */
     public function installEditor(UnityEditor $editor, string ...$modules): void {
         $version = $editor->version;
         $process = $this->getCLI()?->createEditorInstallation($version, $this->inventChangeset($version), ...array_values($modules));
@@ -371,6 +380,7 @@ final class UnityHub {
         }
     }
     
+    /** @internal */
     public function installEditorModule(UnityEditor $editor, string ...$modules): void {
         $process = $this->getCLI()?->createModuleAddition($editor->version, ...$modules);
         if ($process !== null) {
@@ -385,7 +395,11 @@ final class UnityHub {
         }
     }
     
-    /** @return iterable<string> */
+    /**
+     * @return iterable<string>
+     *
+     * @internal
+     */
     public function findLicenses(string $editorVersion): iterable {
         foreach (self::$licenseFolders as $folder) {
             foreach (FileSystem::scanDir($folder, FileSystem::SCANDIR_EXCLUDE_DIRS | FileSystem::SCANDIR_REALPATH) as $file) {
@@ -402,6 +416,7 @@ final class UnityHub {
         }
     }
     
+    /** @internal */
     public function prepareLicense(string $licenseFile): void {
         assert(is_file($licenseFile));
         foreach (self::$licenseFolders as $folder) {
@@ -414,6 +429,7 @@ final class UnityHub {
     /**
      * @param array<array-key, string> $modules
      * @return list<string>
+     * @internal
      */
     public function createEditorInstallation(string $version, array $modules = []): array {
         assert($version !== '');
@@ -439,6 +455,7 @@ final class UnityHub {
         return $args;
     }
     
+    /** @internal */
     public function inventStableEditorVersion(string $minVersion, bool $highest = false): string {
         $maxVersion = $highest ? $this->findLatestCliEditorVersion(trim($minVersion)) : null;
         if ($maxVersion === null && (! $highest || ! $this->loadChangesetsFromReleaseApi(trim($minVersion)))) {
@@ -496,10 +513,12 @@ final class UnityHub {
     /** @var array<string, string> */
     private array $customChangesets = [];
     
+    /** @internal */
     public function registerChangeset(string $version, string $changeset): void {
         $this->customChangesets[$version] = $changeset;
     }
     
+    /** @internal */
     public function inventChangeset(string $version): string {
         if (isset($this->customChangesets[$version])) {
             return $this->customChangesets[$version];
@@ -563,6 +582,7 @@ final class UnityHub {
     /**
      * @param array<array-key, string> $modules
      * @return list<string>
+     * @internal
      */
     public function createModuleInstallation(string $version, array $modules = []): array {
         assert($version !== '');
@@ -580,6 +600,7 @@ final class UnityHub {
         return $args;
     }
     
+    /** @internal */
     public function execute(string ...$arguments): Process {
         assert($this->isInstalled());
         
@@ -590,6 +611,7 @@ final class UnityHub {
         return $process;
     }
     
+    /** @internal */
     public static function runUnityProcess(Process $process, bool $validateExitCode = true): void {
         $outputHandler = self::getProcessOutputHandler() ?? new DefaultUnityProcessOutputHandler();
         $outputHandler->onProcessStarted($process);
@@ -696,6 +718,7 @@ final class UnityHub {
         }
     }
     
+    /** @internal */
     public function findProject(string $projectPath, bool $includeSubdirectories = false): ?UnityProject {
         if ($info = UnityProjectInfo::find($projectPath, $includeSubdirectories)) {
             if ($info->editorChangeset !== null) {
@@ -706,6 +729,7 @@ final class UnityHub {
         return null;
     }
     
+    /** @internal */
     public function findPackage(string $projectPath, bool $includeSubdirectories = false): ?UnityPackage {
         if ($info = UnityPackageInfo::find($projectPath, $includeSubdirectories)) {
             $editorVersion = $this->inventStableEditorVersion($info->getMinEditorVersion());

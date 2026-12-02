@@ -8,6 +8,7 @@ use Throwable;
 
 /**
  * Canonical error data used when no command-specific result document exists.
+ * @internal
  */
 final readonly class ReportError {
     

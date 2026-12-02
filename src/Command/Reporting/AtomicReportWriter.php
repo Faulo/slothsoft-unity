@@ -8,6 +8,7 @@ use Throwable;
 
 /**
  * Publishes a complete report through a same-directory atomic rename.
+ * @internal
  */
 final readonly class AtomicReportWriter {
     

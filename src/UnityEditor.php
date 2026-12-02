@@ -11,6 +11,7 @@ use Symfony\Component\Process\Process;
  *
  * @author Daniel Schulz
  * @since 2020-12-27
+ * @internal
  */
 final class UnityEditor {
     

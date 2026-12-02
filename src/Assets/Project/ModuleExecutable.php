@@ -11,6 +11,7 @@ use DOMDocument;
  *
  * @author Daniel Schulz
  * @since 2022-07-11
+ * @internal
  */
 final class ModuleExecutable extends ProjectExecutableBase {
     

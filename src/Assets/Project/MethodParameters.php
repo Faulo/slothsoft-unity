@@ -12,6 +12,7 @@ use Slothsoft\Core\IO\Sanitizer\ArraySanitizer;
  *
  * @author Daniel Schulz
  * @since 2022-07-11
+ * @internal
  */
 final class MethodParameters extends AbstractMapParameterFilter {
     

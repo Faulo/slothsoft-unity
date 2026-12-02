@@ -14,6 +14,7 @@ use Slothsoft\Unity\Assets\ExecutableBase;
  *
  * @author Daniel Schulz
  * @since 2022-08-15
+ * @internal
  */
 abstract class PackageExecutableBase extends ExecutableBase implements ExecutableBuilderStrategyInterface {
     

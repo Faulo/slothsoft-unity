@@ -14,6 +14,7 @@ use Throwable;
  *
  * @author Daniel Schulz
  * @since 2022-08-15
+ * @internal
  */
 final class ExecutionError extends Exception {
     

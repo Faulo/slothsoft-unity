@@ -21,6 +21,7 @@ use stdClass;
  *   exactly equal values without coercing their JSON types;
  * - scoped registries merge by exact URL, installation-provided fields win, and
  *   scopes are unioned in order without exact duplicates.
+ * @internal
  */
 final class ManifestMerger {
     public function merge(stdClass $existing, stdClass $incoming): stdClass {

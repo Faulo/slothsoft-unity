@@ -5,6 +5,7 @@ namespace Slothsoft\Unity\Command;
 use DOMDocument;
 use Throwable;
 
+/** @internal */
 final readonly class AssetExecutionResult {
     
     public function __construct(

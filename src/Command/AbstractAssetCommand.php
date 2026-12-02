@@ -19,6 +19,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 use RuntimeException;
 use Throwable;
 
+/** @internal */
 abstract class AbstractAssetCommand extends Command {
     
     private readonly AssetExecutorInterface $executor;

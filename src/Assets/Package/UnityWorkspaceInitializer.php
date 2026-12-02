@@ -10,6 +10,7 @@ use Slothsoft\Unity\UnityEditor;
 
 /**
  * Creates a filesystem-backed empty project for a package workspace.
+ * @internal
  */
 final readonly class UnityWorkspaceInitializer implements WorkspaceInitializerInterface {
     

@@ -9,6 +9,7 @@ use InvalidArgumentException;
 
 /**
  * Describes one unity-command operation independently of its result document.
+ * @internal
  */
 final readonly class OperationMetadata {
     

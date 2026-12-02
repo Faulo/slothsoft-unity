@@ -12,6 +12,7 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 
+/** @internal */
 final class TestsCommand extends AbstractAssetCommand {
     
     public function __construct(AssetExecutorInterface $executor) {

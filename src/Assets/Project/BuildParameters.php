@@ -10,6 +10,7 @@ use Slothsoft\Farah\Module\Asset\ParameterFilterStrategy\AbstractMapParameterFil
  *
  * @author Daniel Schulz
  * @since 2022-07-11
+ * @internal
  */
 final class BuildParameters extends AbstractMapParameterFilter {
     

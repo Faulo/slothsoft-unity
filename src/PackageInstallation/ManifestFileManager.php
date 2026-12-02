@@ -8,6 +8,7 @@ use Throwable;
 
 /**
  * Reads, validates, merges, and atomically replaces Unity manifest JSON files.
+ * @internal
  */
 final class ManifestFileManager {
     private ManifestMerger $merger;

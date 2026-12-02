@@ -8,75 +8,29 @@
 
 Unity automation helpers for slothsoft packages and CI jobs.
 
-This package wraps Unity Hub, Unity Editor batchmode, Unity project/package metadata, Steam build file generation, DocFX setup, and Farah executable assets behind PHP classes and Composer binaries. It is primarily used for repeatable CI workflows around Unity projects: install the required editor, prepare licensing, install modules, run tests, build players, execute editor methods, inspect project settings, and create temporary projects for local packages.
-
-This is an older slothsoft package with active Unity automation code and some historical compatibility code. Most classes in `src/` are still live; the `Slothsoft\Unity\MLAgents` namespace is legacy and should not be used for new code.
+This package provides Composer commands and Farah executable assets for Unity automation. CI workflows can install the required editor and modules, prepare licensing, run tests, build players, execute editor methods, inspect project settings, and create temporary projects for local packages. The package also provides Steam, DocFX, and report-conversion commands.
 
 ## Compatibility Policy
 
-Semantic versioning is in effect. Public classes are public API, including public constructors, methods, constants, and properties. Public signatures must remain backward-compatible unless an API-breaking change is specifically requested for a major release.
+Semantic versioning applies to the documented Composer commands, environment variables, Farah module contract, and PHP configuration API. PHP types and members marked `@internal` are implementation details and may change between releases.
 
-All code in this package must remain syntactically valid on the PHP version declared by `PHP_VERSION` in `.env` and behaviorally compatible with every PHP version covered by CI.
+All code must remain syntactically valid on the PHP version declared by `PHP_VERSION` in `.env` and behaviorally compatible with every PHP version covered by CI.
 
-Bug fixes are allowed in every area of the package, including legacy APIs. Legacy APIs should not be used for new code, but they are still expected to keep working for existing consumers when practical.
+## PHP Configuration API
 
-Adding dependencies is acceptable when the dependency is justified by the change and remains compatible with this package's supported PHP versions.
+A PHP application can call these methods from its bootstrap after loading Composer's autoloader and before invoking Unity assets or commands.
 
-## Current / Supported Areas
+| Class | Supported members |
+| --- | --- |
+| `UnityPackage` | `setEmptyManifestFile()`, `getEmptyManifestFile()`, `ENV_EMPTY_MANIFEST` |
+| `UnityHub` | `addLicenseFolder()`, `getConfig()`, `setConfig()`, `getLoggingEnabled()`, `setLoggingEnabled()`, `getThrowOnFailure()`, `setThrowOnFailure()`, `getPropagateProcessExitCodes()`, `getProcessTimeout()`, `setProcessTimeout()`, `getProcessOutputHandler()`, `setProcessOutputHandler()`, `getHubLocator()`, `setHubLocator()` |
+| `UnityHubConfig` | All configuration fields |
 
-These parts are suitable for use in new or maintained Unity automation code:
+Use `UnityPackage::setEmptyManifestFile()` to set the default package-install template. `UNITY_EMPTY_MANIFEST` takes precedence when it names an existing file.
 
-- `Slothsoft\Unity\UnityHub`
-  - Process-wide Unity Hub facade for locating Unity Hub, listing installed editors, installing editors and modules, resolving Unity changesets, preparing license files, and finding Unity projects or packages.
-  - Uses `HubLocatorInterface` implementations for platform-specific Unity Hub command discovery.
-- `Slothsoft\Unity\UnityCLI`
-  - Wraps the CLI bundled with Unity Hub. `UnityHub::getCLI()` discovers the executable. `getVersion()` probes on demand and caches the result per executable for the PHP process. Each operation checks its own version requirements.
-- `Slothsoft\Unity\UnityEditor`
-  - Wrapper around one Unity Editor installation.
-  - Executes editor batchmode commands, installs editor modules, creates empty projects, and handles license activation retries.
-- `Slothsoft\Unity\UnityProject` and `UnityProjectInfo`
-  - Unity project model loaded from `ProjectSettings/ProjectVersion.txt`, `ProjectSettings/ProjectSettings.asset`, `Packages/manifest.json`, and `Packages/packages-lock.json`.
-  - Supports project version reads/writes, PlayerSettings lookup, asset iteration, editor-method execution, Unity Test Runner execution, player builds, editor/module installation, and licensing checks.
-- `Slothsoft\Unity\UnityPackage` and `UnityPackageInfo`
-  - Unity package model loaded from `package.json`.
-  - Creates temporary empty Unity projects with a local package installed under `Packages/`.
-- `Slothsoft\Unity\UnityBuildTarget`
-  - Maps package build targets (`windows`, `linux`, `mac`) and scripting backends to Unity module IDs, build output names, and batchmode build arguments.
-- `Slothsoft\Unity\UnityEnvironment`
-  - Reads Unity-related environment variables for no-graphics mode, Accelerator configuration, and log routing.
-  - Provides colored formatting for command, stdout, stderr, license, and cache logs.
-- `Slothsoft\Unity\UnityLicensor`
-  - Browser-style workflow for signing Unity manual activation files when Unity credentials are available in the environment.
-- `Slothsoft\Unity\ExecutionError`, `JUnit`, `JsonUtils`, and `MailboxAccess`
-  - Shared support utilities for process failures, JUnit date formatting, JSON reads/writes, and mailbox lookup for external verification codes.
-- `Slothsoft\Unity\LocateHubFromCommand`, `LocateHubFromWindowsRegistry`, and `LocateHubNull`
-  - Unity Hub locator strategies used by `UnityHub`.
-- `Slothsoft\Unity\Steam`
-  - `AppBuild` generates Steam VDF app build files.
-  - `SteamCMD` signs in through `steamcmd`, optionally retrieving Steam Guard codes through `MailboxAccess`.
-- `Slothsoft\Unity\DocFX`
-  - `Settings` creates DocFX configuration and table-of-contents files for Unity projects and supported documentation templates.
-- `Slothsoft\Unity\DotNet`
-  - `FormatLog` converts `dotnet format` JSON reports into DOM documents that can be transformed to JUnit XML.
-- `Slothsoft\Unity\Git`
-  - `GitProject` is a small git process wrapper used by older automation flows. It is live code, but be careful when using its mutating operations.
-- `Slothsoft\Unity\Assets`
-  - Farah executable builders and parameter filters that back the command-line tools and `farah://slothsoft@unity/...` asset URLs.
-  - Project assets cover method execution, builds, tests, module installation, project version reads/writes, and project setting lookup.
-  - Package assets cover temporary project creation with a local package installed.
-  - Hub assets expose Unity Hub help output.
-- `assets/`
-  - Farah manifest, XSLT transformation assets, and DocFX templates used by the Composer binaries and Farah URLs.
-- `scripts/`
-  - Composer binaries for Unity, Steam, DocFX, version, and report-conversion workflows.
+Use `UnityHub::setHubLocator()` to register a custom implementation of `Slothsoft\Unity\HubLocatorInterface`. From 3.0, custom locators implement `getExecutablePath(): ?string`. Return the path to the Hub executable when available, or `null` to use legacy Hub commands without bundled CLI discovery.
 
-## Legacy Areas
-
-These components are included for historical reasons. Do not use them for new code unless you are maintaining an existing workflow.
-
-- `Slothsoft\Unity\MLAgents`
-  - Legacy helpers for Python virtualenv setup and Unity ML-Agents training runs.
-  - New ML-Agents workflows should use maintained Python and Unity tooling directly.
+Use `UnityHub::setProcessOutputHandler()` to register an implementation of `Slothsoft\Unity\Command\UnityProcessOutputHandlerInterface` for PHP-driven Unity operations. The `unity-command` binary installs its own handler for each invocation.
 
 ## Farah Assets
 
@@ -204,7 +158,7 @@ Uses `STEAM_CREDENTIALS_USR` and `STEAM_CREDENTIALS_PSW`. If mailbox credentials
 composer exec steam-login
 ```
 
-Steam login timeouts report the duration and exit with a nonzero status. Package-generated login diagnostics mask the Steam password and Steam Guard code. PHP callers of `SteamCMD::login()` receive a sanitized `RuntimeException` on timeout.
+Steam login timeouts report the duration and exit with a nonzero status. Package-generated login diagnostics mask the Steam password and Steam Guard code.
 
 ### `transform-dotnet-format`
 
@@ -341,7 +295,7 @@ if Unity requests one. On Linux, the beta.13 sign-in needs a working credential
 store such as an unlocked Secret Service keyring. The package uses manual
 activation and web signing if the CLI path is unavailable or fails.
 
-`MailboxAccess` uses a PHP IMAP client for Unity and Steam verification mail.
+The package uses a PHP IMAP client for Unity and Steam verification mail.
 The native `ext-imap` extension is no longer required. The default connection
 uses TLS on port 993 with certificate verification and requires PHP OpenSSL
 support. The custom server argument accepts paths such as

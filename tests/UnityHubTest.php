@@ -90,7 +90,9 @@ class UnityHubTest extends TestCase {
             $config->throwOnFailure = true;
             $config->propagateProcessExitCodes = false;
             UnityHub::setConfig($config);
-            $process = UnityHub::getInstance()->execute('ignored');
+            $hub = UnityHub::getInstance();
+            $this->assertNull($hub->getCLI());
+            $process = $hub->execute('ignored');
             $this->assertSame(42, $process->getExitCode());
             
             $config->propagateProcessExitCodes = true;
@@ -105,6 +107,23 @@ class UnityHubTest extends TestCase {
             UnityHub::setHubLocator($previousLocator);
             UnityHub::setConfig($previousConfig);
         }
+    }
+    
+    /**
+     * @runInSeparateProcess
+     */
+    public function testBundledCliDiscoveryUsesCustomLocatorPath(): void {
+        $directory = temp_dir('unity-custom-locator');
+        $hubExecutable = $directory . '/Unity Hub';
+        $resources = $directory . '/resources';
+        $this->assertTrue(touch($hubExecutable));
+        $this->assertTrue(mkdir($resources));
+        $cliName = PHP_OS_FAMILY === 'Windows' ? 'unity.exe' : 'unity';
+        $this->assertTrue(touch($resources . '/' . $cliName));
+        
+        UnityHub::setHubLocator(new SyntheticHubLocator(0, $hubExecutable));
+        
+        $this->assertNotNull(UnityHub::getInstance()->getCLI());
     }
     
     public function testHubIsInstalled(): void {
@@ -649,7 +668,7 @@ class UnityHubTest extends TestCase {
 
 final class SyntheticHubLocator implements HubLocatorInterface {
     
-    public function __construct(private int $exitCode) {
+    public function __construct(private int $exitCode, private ?string $executablePath = null) {
     }
     
     /** @param array<array-key, string> $arguments */
@@ -666,6 +685,6 @@ final class SyntheticHubLocator implements HubLocatorInterface {
     }
     
     public function getExecutablePath(): ?string {
-        return null;
-}
+        return $this->executablePath;
+    }
 }

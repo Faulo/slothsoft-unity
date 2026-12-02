@@ -4,6 +4,7 @@ namespace Slothsoft\Unity\PackageInstallation;
 
 /**
  * Validated metadata used to derive an embedded package destination.
+ * @internal
  */
 final readonly class PackageMetadata {
     public function __construct(private string $path, private string $name) {

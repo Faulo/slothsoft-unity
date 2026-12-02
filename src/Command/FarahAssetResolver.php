@@ -7,6 +7,7 @@ use DOMDocument;
 use Slothsoft\Farah\FarahUrl\FarahUrl;
 use Slothsoft\Farah\Module\Module;
 
+/** @internal */
 final readonly class FarahAssetResolver implements FarahAssetResolverInterface {
 
     public function resolve(FarahUrl $url): DOMDocument {

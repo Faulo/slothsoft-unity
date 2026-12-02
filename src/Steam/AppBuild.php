@@ -11,6 +11,7 @@ use RuntimeException;
  *
  * @author Daniel Schulz
  * @since 2022-08-05
+ * @internal
  */
 final class AppBuild {
     

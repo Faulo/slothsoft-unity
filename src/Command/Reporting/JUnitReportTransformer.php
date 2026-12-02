@@ -12,6 +12,7 @@ use XSLTProcessor;
 
 /**
  * Wraps operation data in a stable XML envelope and transforms it to JUnit.
+ * @internal
  */
 final readonly class JUnitReportTransformer {
     

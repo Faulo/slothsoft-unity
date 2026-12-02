@@ -8,6 +8,7 @@ use Slothsoft\Farah\Module\Asset\ParameterFilterStrategy\AbstractMapParameterFil
 
 /**
  * Defines Farah URL parameters for workspace-aware package installation.
+ * @internal
  */
 final class WorkspaceInstallParameters extends AbstractMapParameterFilter {
     

@@ -14,6 +14,7 @@ use Symfony\Component\Filesystem\Filesystem;
  *
  * @author Daniel Schulz
  * @since 2023-03-07
+ * @internal
  */
 final class Settings {
     

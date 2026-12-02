@@ -11,6 +11,7 @@ use Symfony\Component\Console\Output\ConsoleOutputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Throwable;
 
+/** @internal */
 final readonly class AssetExecutor implements AssetExecutorInterface {
     
     public function __construct(private FarahAssetResolverInterface $resolver) {

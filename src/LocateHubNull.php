@@ -11,6 +11,7 @@ use Symfony\Component\Filesystem\Exception\FileNotFoundException;
  *
  * @author Daniel Schulz
  * @since 2022-07-11
+ * @internal
  */
 final class LocateHubNull implements HubLocatorInterface {
     

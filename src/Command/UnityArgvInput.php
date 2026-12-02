@@ -8,6 +8,7 @@ use Symfony\Component\Console\Input\InputDefinition;
 
 /**
  * Accepts the documented stdout destination spelling `--junit -`.
+ * @internal
  */
 final class UnityArgvInput extends ArgvInput {
 

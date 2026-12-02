@@ -17,6 +17,7 @@ use SensitiveParameter;
  *
  * @author Daniel Schulz
  * @since 2025-09-01
+ * @internal
  */
 final class SteamCMD {
     

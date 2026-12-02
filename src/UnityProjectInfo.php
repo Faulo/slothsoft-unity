@@ -12,6 +12,7 @@ use Spyc;
  *
  * @author Daniel Schulz
  * @since 2022-01-07
+ * @internal
  */
 final class UnityProjectInfo {
     

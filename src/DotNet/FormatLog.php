@@ -9,6 +9,7 @@ use Slothsoft\Core\FileSystem;
  *
  * @author Daniel Schulz
  * @since 2024-05-30
+ * @internal
  */
 final class FormatLog {
     

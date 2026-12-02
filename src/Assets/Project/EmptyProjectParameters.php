@@ -8,6 +8,7 @@ use Slothsoft\Farah\Module\Asset\ParameterFilterStrategy\AbstractMapParameterFil
 
 /**
  * Defines Farah URL parameters for empty-project requests.
+ * @internal
  */
 final class EmptyProjectParameters extends AbstractMapParameterFilter {
     

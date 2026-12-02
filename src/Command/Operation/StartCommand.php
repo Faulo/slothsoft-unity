@@ -10,6 +10,7 @@ use Slothsoft\Unity\Command\AssetExecutorInterface;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 
+/** @internal */
 final class StartCommand extends AbstractAssetCommand {
     
     public function __construct(AssetExecutorInterface $executor) {

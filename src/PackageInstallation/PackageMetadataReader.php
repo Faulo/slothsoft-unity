@@ -6,6 +6,7 @@ use JsonException;
 
 /**
  * Validates package.json and its filesystem-safe Unity package name.
+ * @internal
  */
 final class PackageMetadataReader implements PackageMetadataReaderInterface {
     public function read(string $packagePath): PackageMetadata {

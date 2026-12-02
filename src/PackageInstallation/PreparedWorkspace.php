@@ -4,6 +4,7 @@ namespace Slothsoft\Unity\PackageInstallation;
 
 /**
  * Describes the exact project root selected for package installation.
+ * @internal
  */
 final readonly class PreparedWorkspace {
     public function __construct(private string $path, private WorkspaceState $initialState, private bool $initialized) {

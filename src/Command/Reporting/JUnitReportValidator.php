@@ -12,6 +12,7 @@ use Throwable;
 /**
  * Validates generated reports against the configured Farah JUnit schema while
  * allowing testcase-level output supported by Jenkins and Maven Surefire.
+ * @internal
  */
 final readonly class JUnitReportValidator {
     

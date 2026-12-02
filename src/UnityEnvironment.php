@@ -11,6 +11,7 @@ use Symfony\Component\Console\Formatter\OutputFormatterStyle;
  *
  * @author Daniel Schulz
  * @since 2026-04-24
+ * @internal
  */
 final class UnityEnvironment {
     

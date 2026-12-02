@@ -4,6 +4,7 @@ namespace Slothsoft\Unity\PackageInstallation;
 
 /**
  * Exact-root states accepted by the workspace-first installation flow.
+ * @internal
  */
 enum WorkspaceState: string {
     case MISSING = 'missing';

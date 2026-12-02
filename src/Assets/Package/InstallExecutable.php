@@ -11,6 +11,7 @@ use DOMDocument;
  *
  * @author Daniel Schulz
  * @since 2022-08-13
+ * @internal
  */
 final class InstallExecutable extends PackageExecutableBase {
     
