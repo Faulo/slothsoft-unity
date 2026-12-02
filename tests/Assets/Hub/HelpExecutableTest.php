@@ -6,9 +6,11 @@ namespace Slothsoft\Unity\Assets\Hub;
 use PHPUnit\Framework\TestCase;
 use Slothsoft\Farah\FarahUrl\FarahUrl;
 use Slothsoft\Farah\Module\Module;
+use Slothsoft\Unity\Command\SymfonyProcessOutputHandler;
 use Slothsoft\Unity\LocateHubFromCommand;
 use Slothsoft\Unity\LocateHubNull;
 use Slothsoft\Unity\UnityHub;
+use Symfony\Component\Console\Output\NullOutput;
 
 /**
  * HelpExecutableTest
@@ -34,7 +36,8 @@ final class HelpExecutableTest extends TestCase {
         $hubExecutable = $directory . '/Unity Hub';
         $this->assertTrue(touch($hubExecutable));
         UnityHub::setHubLocator(new LocateHubFromCommand([PHP_BINARY, '-r', 'echo "Legacy Hub help\n";', '--'], executable: $hubExecutable));
-        UnityHub::setLoggingEnabled(false);
+        $output = new NullOutput();
+        UnityHub::setProcessOutputHandler(new SymfonyProcessOutputHandler($output, $output));
         
         if ($cliWorks !== null) {
             $resources = $directory . '/resources';
